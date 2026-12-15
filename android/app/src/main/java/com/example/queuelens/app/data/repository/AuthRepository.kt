@@ -28,20 +28,25 @@ class AuthRepository(
         }.onSuccess(::saveSession)
     }
 
-    suspend fun exchangeFirebaseIdToken(idToken: String): Result<AuthData> {
+    internal suspend fun exchangeFirebaseIdToken(idToken: String, provider: SocialSignInProvider): Result<AuthData> {
         return try {
             val response = apiService.exchangeFirebaseIdToken(SocialExchangeRequest(idToken))
             response.errorBody()?.close()
             val data = response.body()?.takeIf { it.success }?.data
             val error = when (response.code()) {
-                401 -> R.string.google_sign_in_invalid
-                403, 426 -> R.string.google_sign_in_https_required
+                401 -> provider.invalidMessage
+                403, 426 -> provider.httpsMessage
                 409 -> R.string.google_sign_in_email_conflict
+                422 -> if (provider == SocialSignInProvider.FACEBOOK) {
+                    R.string.facebook_sign_in_email_required
+                } else {
+                    provider.failedMessage
+                }
                 429 -> R.string.google_sign_in_rate_limited
-                else -> R.string.google_sign_in_failed
+                else -> provider.failedMessage
             }
             if (!response.isSuccessful || data?.token?.matches(jwtFormat) != true || data.user.id <= 0) {
-                Result.failure(GoogleSignInError(error))
+                Result.failure(SocialSignInError(error))
             } else {
                 saveSession(data)
                 Result.success(data)
@@ -49,9 +54,9 @@ class AuthRepository(
         } catch (error: CancellationException) {
             throw error
         } catch (_: IOException) {
-            Result.failure(GoogleSignInError(R.string.google_sign_in_connection_failed))
+            Result.failure(SocialSignInError(R.string.google_sign_in_connection_failed))
         } catch (_: Exception) {
-            Result.failure(GoogleSignInError(R.string.google_sign_in_failed))
+            Result.failure(SocialSignInError(provider.failedMessage))
         }
     }
 
@@ -135,7 +140,20 @@ class AuthRepository(
     }
 }
 
-internal class GoogleSignInError(val messageRes: Int) : Exception()
+internal enum class SocialSignInProvider(
+    val invalidMessage: Int,
+    val httpsMessage: Int,
+    val failedMessage: Int
+) {
+    GOOGLE(R.string.google_sign_in_invalid, R.string.google_sign_in_https_required, R.string.google_sign_in_failed),
+    FACEBOOK(
+        R.string.facebook_sign_in_invalid,
+        R.string.facebook_sign_in_https_required,
+        R.string.facebook_sign_in_failed
+    )
+}
+
+internal class SocialSignInError(val messageRes: Int) : Exception()
 
 internal suspend fun <T> safeApiCall(
     apiCall: suspend () -> Response<ApiResponse<T>>

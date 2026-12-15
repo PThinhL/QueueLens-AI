@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="facebook_sign_in">Tiếp tục với Facebook</string>
+    <string name="facebook_sign_in_invalid">Không thể xác minh tài khoản Facebook. Hãy đăng nhập lại và thử lại.</string>
+    <string name="facebook_sign_in_failed">Hiện chưa thể đăng nhập với Facebook. Vui lòng thử lại sau.</string>
+    <string name="facebook_sign_in_https_required">Đăng nhập với Facebook cần kết nối HTTPS tới máy chủ QueueLens.</string>
+    <string name="facebook_sign_in_email_required">Facebook chưa cung cấp email hợp lệ. Hãy kiểm tra email và quyền chia sẻ email trong tài khoản Facebook.</string>
+</resources>

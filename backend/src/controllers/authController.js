@@ -5,11 +5,11 @@ import {
 } from '../services/authService.js';
 import { sendCreated, sendSuccess } from '../utils/responseHelper.js';
 import { requireRecoveryConfig, issueResetCode, replacePassword } from '../services/passwordResetService.js';
-import { exchangeGoogleIdToken } from '../services/socialAuthService.js';
+import { exchangeSocialIdToken } from '../services/socialAuthService.js';
 
 export async function socialExchange(req, res, next) {
   try {
-    const result = await exchangeGoogleIdToken(req.body.id_token);
+    const result = await exchangeSocialIdToken(req.body.id_token);
     return sendSuccess(res, result, 'Đăng nhập thành công');
   } catch (error) {
     return next(error);

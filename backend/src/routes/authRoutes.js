@@ -17,7 +17,7 @@ router.post(
   (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     if (!req.socket.encrypted) {
-      return next(new AppError('Đăng nhập với Google cần HTTPS.', 426, 'HTTPS_REQUIRED'));
+      return next(new AppError('Đăng nhập bằng tài khoản liên kết cần HTTPS.', 426, 'HTTPS_REQUIRED'));
     }
     return next();
   },

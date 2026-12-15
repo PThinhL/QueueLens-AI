@@ -122,6 +122,15 @@
                     android:layout_marginTop="8dp"
                     android:text="@string/google_sign_in" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFacebookSignIn"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/facebook_sign_in"
+                    android:visibility="gone" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
