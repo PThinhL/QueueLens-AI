@@ -1,0 +1,374 @@
+package com.example.queuelens.app.ui.scanner
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.RectF
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import com.example.queuelens.app.ml.DetectionResult
+import com.example.queuelens.app.utils.Constants
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+
+class OverlayView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
+
+    private enum class TouchMode {
+        NONE,
+        DRAG_MOVE,
+        RESIZE_TL,
+        RESIZE_TR,
+        RESIZE_BL,
+        RESIZE_BR,
+        DRAW_NEW
+    }
+
+    private val density = resources.displayMetrics.density
+    private val cornerHitRadiusPx = 28f * density
+    private val cornerBracketLenPx = 22f * density
+    private val minRoiSizePx = 72f * density
+
+    // Tọa độ vùng quét chuẩn hóa [0f..1f] dùng chung an toàn giữa luồng UI và luồng CameraX
+    private val roiNormalized = RectF(
+        Constants.DEFAULT_ROI_LEFT,
+        Constants.DEFAULT_ROI_TOP,
+        Constants.DEFAULT_ROI_RIGHT,
+        Constants.DEFAULT_ROI_BOTTOM
+    )
+
+    private var isFullScreenMode = false
+    private var detections: List<DetectionResult> = emptyList()
+
+    private var touchMode = TouchMode.NONE
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
+    private var drawAnchorX = 0f
+    private var drawAnchorY = 0f
+    private val backupRoi = RectF()
+
+    var onRoiChanged: ((RectF) -> Unit)? = null
+
+    // Lớp phủ tối nhẹ bên ngoài khung ROI để làm nổi bật vùng đếm
+    private val scrimPaint = Paint().apply {
+        color = Color.parseColor("#66000000")
+        style = Paint.Style.FILL
+    }
+
+    // Viền khung ROI chính
+    private val roiBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#38BDF8")
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * density
+    }
+
+    // 4 góc kéo thả của khung ROI
+    private val roiCornerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = 4f * density
+        strokeCap = Paint.Cap.ROUND
+    }
+
+    // Khung bao người ĐỨNG TRONG vùng quét (được tính vào số đếm)
+    private val insideBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#22C55E")
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f * density
+    }
+
+    private val insideBadgeBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#22C55E")
+        style = Paint.Style.FILL
+    }
+
+    // Khung bao người ĐỨNG NGOÀI vùng quét (bị loại khỏi hàng chờ)
+    private val outsideBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#94A3B8")
+        style = Paint.Style.STROKE
+        strokeWidth = 1.8f * density
+        pathEffect = DashPathEffect(floatArrayOf(10f * density, 6f * density), 0f)
+    }
+
+    private val outsideBadgeBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#64748B")
+        style = Paint.Style.FILL
+    }
+
+    private val labelTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 11f * density
+        isFakeBoldText = true
+    }
+
+    private val roiHintTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#E0F2FE")
+        textSize = 12f * density
+        isFakeBoldText = true
+        setShadowLayer(4f, 0f, 1f, Color.BLACK)
+    }
+
+    @Synchronized
+    fun getNormalizedRoi(): RectF {
+        return if (isFullScreenMode) {
+            RectF(0f, 0f, 1f, 1f)
+        } else {
+            RectF(roiNormalized)
+        }
+    }
+
+    @Synchronized
+    fun setFullScreenMode(fullScreen: Boolean) {
+        isFullScreenMode = fullScreen
+        notifyRoiUpdated()
+        invalidate()
+    }
+
+    @Synchronized
+    fun resetToDefaultRoi() {
+        isFullScreenMode = false
+        roiNormalized.set(
+            Constants.DEFAULT_ROI_LEFT,
+            Constants.DEFAULT_ROI_TOP,
+            Constants.DEFAULT_ROI_RIGHT,
+            Constants.DEFAULT_ROI_BOTTOM
+        )
+        notifyRoiUpdated()
+        invalidate()
+    }
+
+    fun updateDetections(newDetections: List<DetectionResult>) {
+        detections = newDetections
+        postInvalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val viewW = width.toFloat()
+        val viewH = height.toFloat()
+        if (viewW <= 0f || viewH <= 0f) return
+
+        // 1. Vẽ vùng quét (ROI) nếu không ở chế độ đếm toàn khung hình
+        if (!isFullScreenMode) {
+            val roiPx = synchronized(this) {
+                RectF(
+                    roiNormalized.left * viewW,
+                    roiNormalized.top * viewH,
+                    roiNormalized.right * viewW,
+                    roiNormalized.bottom * viewH
+                )
+            }
+
+            // Làm tối 4 phần xung quanh khung ROI
+            canvas.drawRect(0f, 0f, viewW, roiPx.top, scrimPaint)
+            canvas.drawRect(0f, roiPx.bottom, viewW, viewH, scrimPaint)
+            canvas.drawRect(0f, roiPx.top, roiPx.left, roiPx.bottom, scrimPaint)
+            canvas.drawRect(roiPx.right, roiPx.top, viewW, roiPx.bottom, scrimPaint)
+
+            // Vẽ viền khung & 4 góc cầm kéo
+            canvas.drawRect(roiPx, roiBorderPaint)
+            drawCornerBrackets(canvas, roiPx)
+
+            // Vẽ dòng hướng dẫn nhỏ phía trên khung ROI
+            val hintY = (roiPx.top - 8f * density).coerceAtLeast(18f * density)
+            canvas.drawText("Vùng quét (kéo góc hoặc vẽ vùng mới)", roiPx.left, hintY, roiHintTextPaint)
+        }
+
+        // 2. Vẽ khung nhận diện từng người
+        for (item in detections) {
+            val boxPx = RectF(
+                item.normalizedBox.left * viewW,
+                item.normalizedBox.top * viewH,
+                item.normalizedBox.right * viewW,
+                item.normalizedBox.bottom * viewH
+            )
+
+            val boxPaint = if (item.isInsideRoi) insideBoxPaint else outsideBoxPaint
+            val badgePaint = if (item.isInsideRoi) insideBadgeBgPaint else outsideBadgeBgPaint
+            val confidencePct = (item.score * 100).toInt()
+            val badgeText = if (item.isInsideRoi) {
+                String.format(Locale.US, "Xếp hàng %d%%", confidencePct)
+            } else {
+                String.format(Locale.US, "Ngoài vùng %d%%", confidencePct)
+            }
+
+            canvas.drawRect(boxPx, boxPaint)
+
+            val textWidth = labelTextPaint.measureText(badgeText)
+            val padH = 6f * density
+            val badgeHeight = 18f * density
+            val badgeTop = (boxPx.top - badgeHeight).coerceAtLeast(0f)
+            val badgeRight = (boxPx.left + textWidth + padH * 2).coerceAtMost(viewW)
+
+            canvas.drawRect(boxPx.left, badgeTop, badgeRight, badgeTop + badgeHeight, badgePaint)
+            canvas.drawText(
+                badgeText,
+                boxPx.left + padH,
+                badgeTop + badgeHeight - 4.5f * density,
+                labelTextPaint
+            )
+        }
+    }
+
+    private fun drawCornerBrackets(canvas: Canvas, r: RectF) {
+        val len = min(cornerBracketLenPx, min(r.width() / 3f, r.height() / 3f))
+
+        // Góc trên-trái
+        canvas.drawLine(r.left, r.top, r.left + len, r.top, roiCornerPaint)
+        canvas.drawLine(r.left, r.top, r.left, r.top + len, roiCornerPaint)
+
+        // Góc trên-phải
+        canvas.drawLine(r.right - len, r.top, r.right, r.top, roiCornerPaint)
+        canvas.drawLine(r.right, r.top, r.right, r.top + len, roiCornerPaint)
+
+        // Góc dưới-trái
+        canvas.drawLine(r.left, r.bottom - len, r.left, r.bottom, roiCornerPaint)
+        canvas.drawLine(r.left, r.bottom, r.left + len, r.bottom, roiCornerPaint)
+
+        // Góc dưới-phải
+        canvas.drawLine(r.right - len, r.bottom, r.right, r.bottom, roiCornerPaint)
+        canvas.drawLine(r.right, r.bottom - len, r.right, r.bottom, roiCornerPaint)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (isFullScreenMode || width <= 0 || height <= 0) return false
+
+        val viewW = width.toFloat()
+        val viewH = height.toFloat()
+        val x = event.x.coerceIn(0f, viewW)
+        val y = event.y.coerceIn(0f, viewH)
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                synchronized(this) {
+                    backupRoi.set(roiNormalized)
+                    val roiPx = RectF(
+                        roiNormalized.left * viewW,
+                        roiNormalized.top * viewH,
+                        roiNormalized.right * viewW,
+                        roiNormalized.bottom * viewH
+                    )
+
+                    touchMode = detectTouchMode(x, y, roiPx)
+                    lastTouchX = x
+                    lastTouchY = y
+
+                    if (touchMode == TouchMode.DRAW_NEW) {
+                        drawAnchorX = x
+                        drawAnchorY = y
+                    }
+                }
+                parent?.requestDisallowInterceptTouchEvent(true)
+                return true
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                synchronized(this) {
+                    val roiPx = RectF(
+                        roiNormalized.left * viewW,
+                        roiNormalized.top * viewH,
+                        roiNormalized.right * viewW,
+                        roiNormalized.bottom * viewH
+                    )
+
+                    when (touchMode) {
+                        TouchMode.DRAG_MOVE -> {
+                            val dx = x - lastTouchX
+                            val dy = y - lastTouchY
+                            val boxW = roiPx.width()
+                            val boxH = roiPx.height()
+
+                            val newLeft = (roiPx.left + dx).coerceIn(0f, viewW - boxW)
+                            val newTop = (roiPx.top + dy).coerceIn(0f, viewH - boxH)
+                            roiPx.set(newLeft, newTop, newLeft + boxW, newTop + boxH)
+                        }
+
+                        TouchMode.RESIZE_TL -> {
+                            roiPx.left = x.coerceIn(0f, roiPx.right - minRoiSizePx)
+                            roiPx.top = y.coerceIn(0f, roiPx.bottom - minRoiSizePx)
+                        }
+
+                        TouchMode.RESIZE_TR -> {
+                            roiPx.right = x.coerceIn(roiPx.left + minRoiSizePx, viewW)
+                            roiPx.top = y.coerceIn(0f, roiPx.bottom - minRoiSizePx)
+                        }
+
+                        TouchMode.RESIZE_BL -> {
+                            roiPx.left = x.coerceIn(0f, roiPx.right - minRoiSizePx)
+                            roiPx.bottom = y.coerceIn(roiPx.top + minRoiSizePx, viewH)
+                        }
+
+                        TouchMode.RESIZE_BR -> {
+                            roiPx.right = x.coerceIn(roiPx.left + minRoiSizePx, viewW)
+                            roiPx.bottom = y.coerceIn(roiPx.top + minRoiSizePx, viewH)
+                        }
+
+                        TouchMode.DRAW_NEW -> {
+                            roiPx.set(
+                                min(drawAnchorX, x),
+                                min(drawAnchorY, y),
+                                max(drawAnchorX, x),
+                                max(drawAnchorY, y)
+                            )
+                        }
+
+                        TouchMode.NONE -> Unit
+                    }
+
+                    roiNormalized.set(
+                        (roiPx.left / viewW).coerceIn(0f, 1f),
+                        (roiPx.top / viewH).coerceIn(0f, 1f),
+                        (roiPx.right / viewW).coerceIn(0f, 1f),
+                        (roiPx.bottom / viewH).coerceIn(0f, 1f)
+                    )
+                    lastTouchX = x
+                    lastTouchY = y
+                }
+                invalidate()
+                return true
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                synchronized(this) {
+                    val currentW = roiNormalized.width() * viewW
+                    val currentH = roiNormalized.height() * viewH
+
+                    // Nếu người dùng chỉ chạm nhầm ngoài vùng mà không kéo đủ kích thước tối thiểu, khôi phục khung cũ
+                    if (touchMode == TouchMode.DRAW_NEW && (currentW < minRoiSizePx || currentH < minRoiSizePx)) {
+                        roiNormalized.set(backupRoi)
+                    }
+                    touchMode = TouchMode.NONE
+                    notifyRoiUpdated()
+                }
+                parent?.requestDisallowInterceptTouchEvent(false)
+                invalidate()
+                return true
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+
+    private fun detectTouchMode(x: Float, y: Float, roi: RectF): TouchMode {
+        return when {
+            hypot(x - roi.left, y - roi.top) <= cornerHitRadiusPx -> TouchMode.RESIZE_TL
+            hypot(x - roi.right, y - roi.top) <= cornerHitRadiusPx -> TouchMode.RESIZE_TR
+            hypot(x - roi.left, y - roi.bottom) <= cornerHitRadiusPx -> TouchMode.RESIZE_BL
+            hypot(x - roi.right, y - roi.bottom) <= cornerHitRadiusPx -> TouchMode.RESIZE_BR
+            roi.contains(x, y) -> TouchMode.DRAG_MOVE
+            else -> TouchMode.DRAW_NEW
+        }
+    }
+
+    private fun notifyRoiUpdated() {
+        onRoiChanged?.invoke(getNormalizedRoi())
+    }
+}

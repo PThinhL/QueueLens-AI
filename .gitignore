@@ -1,0 +1,26 @@
+
+# Environment and credentials
+**/.env
+**/.env.*
+!**/.env.example
+**/firebase-admin.json
+**/*service-account*.json
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore
+
+# Android
+**/.gradle/
+**/.idea/
+**/.kotlin/
+**/build/
+**/local.properties
+
+# Backend
+**/node_modules/
+
+# Logs and backups
+**/*.log
+**/*.bak
+**/*.sql.bak

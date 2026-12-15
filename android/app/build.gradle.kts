@@ -1,0 +1,98 @@
+import java.net.URI
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.google.services)
+}
+
+val queueLensApiUrl = providers.gradleProperty("QUEUELENS_API_BASE_URL")
+    .orElse("http://10.0.2.2:3000/api/")
+    .get()
+val apiUri = URI(queueLensApiUrl)
+require(
+    (queueLensApiUrl == "http://10.0.2.2:3000/api/" || apiUri.scheme == "https") &&
+        apiUri.host != null && apiUri.userInfo == null && apiUri.rawQuery == null &&
+        apiUri.rawFragment == null && apiUri.rawPath.endsWith("/api/") &&
+        apiUri.toASCIIString() == queueLensApiUrl
+) {
+    "QUEUELENS_API_BASE_URL must be an HTTPS URL ending in /api/."
+}
+
+android {
+    namespace = "com.example.queuelens.app"
+    compileSdk {
+        version = release(37)
+    }
+
+    defaultConfig {
+        applicationId = "com.example.queuelens.app"
+        minSdk = 24
+        targetSdk = 37
+        versionCode = 1
+        versionName = "1.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "QUEUELENS_API_BASE_URL", "\"$queueLensApiUrl\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+        viewBinding = true
+    }
+
+    androidResources {
+        noCompress += "tflite"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.google.identity.googleid)
+
+    implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.material)
+    testImplementation(libs.junit)
+
+    // Material Design & SwipeRefreshLayout
+
+    // Architecture Components (ViewModel, LiveData, Fragment KTX) & Coroutines
+    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.8.7")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+
+    // CameraX (Xử lý luồng camera trực tiếp)
+    val cameraxVersion = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
+
+    // Retrofit 2 & OkHttp (Kết nối REST API Backend)
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
+    // Google Play Services Location (Lấy tọa độ GPS)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+
+    //TensorFlowLite
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
+
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+}

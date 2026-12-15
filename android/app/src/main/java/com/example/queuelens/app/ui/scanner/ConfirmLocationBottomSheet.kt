@@ -1,0 +1,202 @@
+package com.example.queuelens.app.ui.scanner
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.RadioButton
+import android.widget.Toast
+import com.example.queuelens.app.data.model.request.ConfirmOverrideRequest
+import com.example.queuelens.app.data.model.response.CandidateLocationDto
+import com.example.queuelens.app.data.model.response.ResolveEstimateData
+import com.example.queuelens.app.databinding.BottomSheetConfirmLocationBinding
+import com.example.queuelens.app.utils.Constants
+import com.example.queuelens.app.utils.FormatUtils
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.gson.Gson
+import kotlin.math.roundToInt
+
+class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
+
+    private var _binding: BottomSheetConfirmLocationBinding? = null
+    private val binding get() = _binding!!
+
+    private var estimateData: ResolveEstimateData? = null
+    private var selectedCandidateId: Int? = null
+
+    var onConfirmOverride: ((ConfirmOverrideRequest) -> Unit)? = null
+    var onStartWaitTimer: ((ResolveEstimateData) -> Unit)? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val json = arguments?.getString(ARG_ESTIMATE_JSON)
+        if (!json.isNullOrBlank()) {
+            estimateData = Gson().fromJson(json, ResolveEstimateData::class.java)
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = BottomSheetConfirmLocationBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        val data = estimateData ?: run {
+            dismiss()
+            return
+        }
+
+        bindEstimateSummary(data)
+        setupCandidatesSection(data)
+        setupActionListeners(data)
+    }
+
+    private fun bindEstimateSummary(data: ResolveEstimateData) {
+        binding.tvLocationName.text = data.location.name
+        val categoryLabel = data.location.categoryName ?: "Điểm giao dịch"
+        val avgSec = data.location.avgServiceSec.roundToInt()
+        binding.tvLocationMeta.text = "$categoryLabel • Trung bình ${avgSec}s/người (${data.location.sampleCount} mẫu)"
+
+        binding.tvMatchBadge.text = when {
+            data.location.isNewLocation && data.matching?.matchMode == "COLD_START_DIRECT" ->
+                "Điểm mới tạo tự động"
+            data.location.isNewLocation -> "Quầy mới đã tạo"
+            data.matching?.matchMode == "GPS_AND_EMBEDDING" -> "Quầy gợi ý theo GPS và hình ảnh"
+            data.matching?.requiresUserConfirmation == true -> "Quầy gợi ý theo GPS"
+            else -> "Đã xác nhận quầy"
+        }
+
+        binding.tvQueueCountValue.text = "${data.estimation.confirmedCount} người"
+        binding.tvEstimatedWaitValue.text = FormatUtils.formatWaitDuration(data.estimation.predictedWaitSec)
+
+        val crowdLevel = data.estimation.crowdLevel
+        binding.tvCrowdLevelBadge.text = FormatUtils.getCrowdLevelLabel(crowdLevel)
+        binding.tvCrowdLevelBadge.setTextColor(FormatUtils.getCrowdLevelColor(crowdLevel))
+    }
+
+    private fun setupCandidatesSection(data: ResolveEstimateData) {
+        val otherCandidates = data.matching?.topCandidates.orEmpty()
+            .filter { it.id != data.location.id }
+        if (otherCandidates.isEmpty()) {
+            binding.tvNoCandidatesHint.visibility = View.VISIBLE
+            binding.rgCandidates.visibility = View.GONE
+            binding.btnSelectCandidate.visibility = View.GONE
+            return
+        }
+
+        binding.tvNoCandidatesHint.visibility = View.GONE
+        binding.rgCandidates.visibility = View.VISIBLE
+        binding.btnSelectCandidate.visibility = View.VISIBLE
+        binding.rgCandidates.removeAllViews()
+
+        otherCandidates.forEachIndexed { index, candidate: CandidateLocationDto ->
+            val rb = RadioButton(requireContext()).apply {
+                id = View.generateViewId()
+                tag = candidate.id
+                val distStr = FormatUtils.formatDistanceMeters(candidate.distanceMeters)
+                val catStr = candidate.categoryName ?: "Quầy"
+                text = "${candidate.name} ($catStr • cách $distStr)"
+                textSize = 14f
+                setPadding(8, 16, 8, 16)
+            }
+            binding.rgCandidates.addView(rb)
+
+            if (index == 0) {
+                rb.isChecked = true
+                selectedCandidateId = candidate.id
+            }
+        }
+
+        binding.rgCandidates.setOnCheckedChangeListener { group, checkedId ->
+            val checkedRadio = group.findViewById<RadioButton>(checkedId)
+            selectedCandidateId = checkedRadio?.tag as? Int
+        }
+    }
+
+    private fun setupActionListeners(data: ResolveEstimateData) {
+        // Bắt đầu bấm giờ chờ thực tế tại quầy vừa nhận diện
+        binding.btnStartWaitTimer.setOnClickListener {
+            dismiss()
+            onStartWaitTimer?.invoke(data)
+        }
+
+        // Mở/đóng khu vực đổi quầy hoặc tạo quầy mới
+        binding.btnToggleOverrideSection.setOnClickListener {
+            val isVisible = binding.layoutOverrideSection.visibility == View.VISIBLE
+            binding.layoutOverrideSection.visibility = if (isVisible) View.GONE else View.VISIBLE
+            binding.btnToggleOverrideSection.text = if (isVisible) {
+                "Sai quầy? Chọn lại hoặc tạo mới"
+            } else {
+                "Ẩn tùy chọn đổi quầy"
+            }
+        }
+
+        // Chọn một quầy lân cận khác trong danh sách ứng viên
+        binding.btnSelectCandidate.setOnClickListener {
+            val targetId = selectedCandidateId
+            if (targetId == null) {
+                Toast.makeText(requireContext(), "Vui lòng chọn một quầy trong danh sách", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            dismiss()
+            onConfirmOverride?.invoke(
+                ConfirmOverrideRequest(
+                    reportId = data.reportId,
+                    selectedLocationId = targetId
+                )
+            )
+        }
+
+        // Tạo quầy mới theo vị trí mà máy chủ đang lưu cho lượt quét.
+        binding.btnCreateNewLocation.setOnClickListener {
+            val newName = binding.etNewLocationName.text?.toString()?.trim().orEmpty()
+            if (newName.length !in 2..150) {
+                Toast.makeText(requireContext(), "Tên quầy cần từ 2 đến 150 ký tự", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val categoryId = when (binding.rgNewCategory.checkedRadioButtonId) {
+                binding.rbCatCanteen.id -> Constants.CATEGORY_CANTEEN_FOOD
+                binding.rbCatDrink.id -> Constants.CATEGORY_FNB_DRINK
+                else -> Constants.CATEGORY_ADMIN_DESK
+            }
+
+            dismiss()
+            onConfirmOverride?.invoke(
+                ConfirmOverrideRequest(
+                    reportId = data.reportId,
+                    newLocationName = newName,
+                    categoryId = categoryId
+                )
+            )
+        }
+
+        binding.btnCloseSheet.setOnClickListener {
+            dismiss()
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    companion object {
+        const val TAG = "ConfirmLocationBottomSheet"
+        private const val ARG_ESTIMATE_JSON = "arg_estimate_json"
+        fun newInstance(data: ResolveEstimateData): ConfirmLocationBottomSheet {
+            return ConfirmLocationBottomSheet().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_ESTIMATE_JSON, Gson().toJson(data))
+                }
+            }
+        }
+    }
+}
