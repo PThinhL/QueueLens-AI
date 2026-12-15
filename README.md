@@ -102,6 +102,40 @@ Backend:
 
 `npm test` (nếu đã cấu hình test script) hoặc chạy các test trong thư mục `backend/test/` bằng Node.js test runner.
 
+### Kiểm thử MobileNet và ghép quầy
+
+- Chạy `node --test` trong `backend/` và `.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest` trong `android/` khi có thiết bị.
+- Dùng backend và database test. Quét tại một quầy, kiểm tra tên quầy và thời gian chờ, rồi chọn **Bắt đầu bấm giờ** hoặc xác nhận một quầy khác. Kiểm tra `locations.embedding_vector` có 1024 phần tử và `embedder_version` là `mobilenet_v3_small_1024_v1` tại quầy đã xác nhận. Thử đóng kết quả trước khi xác nhận, dùng quầy chưa có mẫu và thử tạo quầy mới tại tọa độ của lượt quét.
+- Khi đo trên Android, chạy `adb logcat -s QueueLensEmbedder:D QueueLensScan:D`. `QueueLensEmbedder` ghi số chiều, norm L2 và thời gian tạo vector. `QueueLensScan` ghi thời gian từ lúc bấm Chốt đến khi nhận kết quả và chế độ ghép quầy.
+
+Để so sánh top-1, top-3 và số lần quay về GPS trên ảnh có nhãn, đặt đường dẫn ảnh tương đối với tệp JSON. Mỗi quầy có một ảnh tham chiếu và các ảnh quét riêng, gồm nhiều góc chụp, khoảng cách và điều kiện ánh sáng. Có thể bỏ trường `image` để mô phỏng quầy thiếu mẫu hoặc lượt quét chỉ có GPS.
+
+```json
+{
+  "references": [{"location_id": 1, "lat": 10.25, "lng": 106.5, "image": "counter-a-reference.jpg"}],
+  "scans": [{"location_id": 1, "lat": 10.2501, "lng": 106.5, "image": "counter-a-scan.jpg"}]
+}
+```
+
+Từ thư mục `backend/`, dùng môi trường Python test có `ai-edge-litert`, `numpy` và `Pillow`:
+
+```powershell
+python scripts/extract-counter-fixtures.py manifest.json embeddings.json
+node scripts/benchmark-counter-matching.js embeddings.json
+```
+
+Benchmark dùng bộ xếp hạng của backend và đo riêng thời gian xếp hạng trên máy chạy test. Dùng Logcat để đo độ trễ trọn luồng trên thiết bị.
+
+#### Lưu ý nghiệm thu cho reviewer
+
+| Mốc | Kết quả đã xác nhận | Còn cần kiểm thử |
+|---|---|---|
+| 1. MobileNet trên Android | Asset thật chạy qua LiteRT trên máy test, cho vector 1024 phần tử và norm L2 xấp xỉ 1 sau khi dùng code chuẩn hóa Kotlin của app. | Build và chạy bài test Android. Bấm **Chốt** từ camera, kiểm tra Logcat và xác nhận preview tiếp tục chạy qua các lần quét. |
+| 2. Ghép quầy và thời gian chờ | Kiểm thử HTTP với MariaDB riêng đã qua cho ghép ảnh/GPS, xác nhận quầy, lưu đúng embedding, gửi lại và phản hồi thời gian chờ. Khi đưa ảnh mẫu qua hai model trên máy test, API nhận AI đếm 7 và số xác nhận 4. Kết quả trả về và bản ghi DB đều là 240 giây với tốc độ 60 giây/người và một quầy phục vụ. | Chạy CameraX → AI → API → màn hình kết quả trên thiết bị. Kiểm tra GPS/quyền camera, chỉnh số người thủ công và tình huống quầy chưa có ảnh tham chiếu. |
+| 3. Độ chính xác và độ trễ | Benchmark dùng model thật trên 20 lượt quét tổng hợp. GPS cho Top-1 7/20 và Top-3 17/20. Kết hợp GPS và ảnh cho Top-1 16/20 và Top-3 18/20. | Đo lại bằng ảnh các quầy thật và dùng Logcat đo từ lúc bấm **Chốt** đến lúc có kết quả trên thiết bị. |
+
+Lượt này bỏ qua kiểm thử trên điện thoại/emulator vì ADB chưa có thiết bị kết nối. Các kết quả bằng ảnh mẫu dùng pipeline trên máy test. Ở ảnh mẫu có 4 người nhìn thấy được, EfficientDet trả 7 khi đếm toàn khung ở ngưỡng 0,15. Cần đối chiếu số đếm với ảnh tại quầy và vùng quét khi review. [Ảnh mẫu dùng để kiểm thử](https://github.com/ultralytics/ultralytics/blob/main/ultralytics/assets/bus.jpg).
+
 ## 9. Repository
 
 https://github.com/PThinhL/QueueLens-AI

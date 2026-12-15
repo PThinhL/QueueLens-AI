@@ -26,7 +26,8 @@ class LocationRepository(
             aiCount = aiCount,
             confirmedCount = confirmedCount,
             detectorModel = detectorModel,
-            embeddingVector = embeddingVector
+            embeddingVector = embeddingVector,
+            embedderVersion = embeddingVector?.let { Constants.COUNTER_EMBEDDER_VERSION }
         )
         return safeApiCall {
             apiService.resolveAndEstimate(request)

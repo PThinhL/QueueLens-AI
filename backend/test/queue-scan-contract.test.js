@@ -80,6 +80,24 @@ test('confirm accepts the name and each supported string category for a new coun
   }
 });
 
+test('confirm preserves the explicit model version and GPS pair from a scan', () => {
+  const body = {
+    report_id: 42,
+    new_location_name: 'Quầy thử nghiệm',
+    category_id: 'FNB_DRINK',
+    embedder_version: 'mobilenet_v3_small_1024_v1',
+    embedding_vector: [1, ...Array(1023).fill(0)],
+    lat: 10.25,
+    lng: 106.5,
+  };
+  const { value, error } = runValidation(confirmOverrideSchema, 'body', body);
+  assert.equal(error, undefined);
+  assert.deepEqual(value, body);
+
+  const { lng, ...incomplete } = body;
+  assert.equal(runValidation(confirmOverrideSchema, 'body', incomplete).error.statusCode, 400);
+});
+
 test('confirm rejects the old override fields and numeric category IDs', () => {
   for (const body of [
     { report_id: 42, location_id: 9 },

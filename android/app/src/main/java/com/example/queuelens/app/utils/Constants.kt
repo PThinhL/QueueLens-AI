@@ -8,6 +8,7 @@ object Constants {
     // Cấu hình mô hình EfficientDet-Lite2 INT8
     const val MODEL_FILE_NAME = "EffDet-L2-INT8.tflite"
     const val DETECTOR_MODEL_NAME = "EffDet-L2-INT8"
+    const val COUNTER_EMBEDDER_VERSION = "mobilenet_v3_small_1024_v1"
     const val CONFIDENCE_THRESHOLD = 0.15f
     const val MAX_DETECTION_RESULTS = 30
     const val PERSON_LABEL = "person"

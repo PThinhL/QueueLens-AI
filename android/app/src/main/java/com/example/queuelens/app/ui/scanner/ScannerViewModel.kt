@@ -1,6 +1,8 @@
 package com.example.queuelens.app.ui.scanner
 
 import android.app.Application
+import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -12,9 +14,13 @@ import com.example.queuelens.app.data.remote.RetrofitClient
 import com.example.queuelens.app.data.repository.LocationRepository
 import com.example.queuelens.app.data.repository.ReportRepository
 import com.example.queuelens.app.location.LocationHelper
+import com.example.queuelens.app.location.LocationCoordinates
 import com.example.queuelens.app.utils.Constants
 import com.example.queuelens.app.utils.FrameStabilizer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class ScannerViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -26,6 +32,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     )
     private val locationHelper = LocationHelper(application)
     private val frameStabilizer = FrameStabilizer()
+    private var pendingScan: PendingScan? = null
 
     private val _stabilizedAiCount = MutableLiveData(0)
     val stabilizedAiCount: LiveData<Int> = _stabilizedAiCount
@@ -42,8 +49,8 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private val _isSubmitting = MutableLiveData(false)
     val isSubmitting: LiveData<Boolean> = _isSubmitting
 
-    private val _estimateResult = MutableLiveData<Result<ResolveEstimateData>?>()
-    val estimateResult: LiveData<Result<ResolveEstimateData>?> = _estimateResult
+    private val _estimateResult = MutableLiveData<Result<EstimateAction>?>()
+    val estimateResult: LiveData<Result<EstimateAction>?> = _estimateResult
 
     private val _feedbackResult = MutableLiveData<Result<FeedbackData>?>()
     val feedbackResult: LiveData<Result<FeedbackData>?> = _feedbackResult
@@ -82,43 +89,68 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     //Chốt số người hiện tại, lấy GPS và gửi lên API /api/locations/resolve-and-estimate
-    fun captureAndEstimate(embeddingVector: List<Float>? = null) {
+    fun captureAndEstimate(frameEmbedding: CompletableDeferred<List<Float>?>?) {
         if (_isSubmitting.value == true) return
         _isSubmitting.value = true
+        pendingScan = null
+        val aiCount = _stabilizedAiCount.value ?: 0
+        val finalConfirmed = _confirmedCount.value ?: aiCount
+        val startedAt = SystemClock.elapsedRealtime()
 
         viewModelScope.launch {
-            val gpsResult = locationHelper.getCurrentLocation()
-            val coords = gpsResult.getOrElse { error ->
-                _isSubmitting.value = false
-                _estimateResult.value = Result.failure(error)
-                return@launch
+            val embedding = async {
+                try {
+                    withTimeoutOrNull(EMBEDDING_TIMEOUT_MS) { frameEmbedding?.await() }
+                } finally {
+                    frameEmbedding?.complete(null)
+                }
             }
-
-            val aiCount = _stabilizedAiCount.value ?: 0
-            val finalConfirmed = _confirmedCount.value ?: aiCount
-
-            val apiResult = locationRepository.resolveAndEstimate(
-                latitude = coords.latitude,
-                longitude = coords.longitude,
-                aiCount = aiCount,
-                confirmedCount = finalConfirmed,
-                detectorModel = Constants.DETECTOR_MODEL_NAME,
-                embeddingVector = embeddingVector
-            )
-
-            _isSubmitting.value = false
-            _estimateResult.value = apiResult
+            val result = try {
+                locationHelper.getCurrentLocation().fold(
+                    onSuccess = { coords ->
+                        val vector = embedding.await()
+                        locationRepository.resolveAndEstimate(
+                            latitude = coords.latitude,
+                            longitude = coords.longitude,
+                            aiCount = aiCount,
+                            confirmedCount = finalConfirmed,
+                            embeddingVector = vector
+                        ).map { estimate ->
+                            pendingScan = PendingScan(estimate.reportId, coords, vector)
+                            val elapsedMs = SystemClock.elapsedRealtime() - startedAt
+                            Log.d("QueueLensScan", "Estimate elapsedMs=$elapsedMs, " +
+                                "embedding=${vector != null}, match=${estimate.matching?.matchMode}")
+                            EstimateAction(estimate)
+                        }
+                    },
+                    onFailure = { Result.failure(it) }
+                )
+            } finally {
+                frameEmbedding?.complete(null)
+                _isSubmitting.value = false
+            }
+            _estimateResult.value = result
         }
     }
 
     //Gửi lựa chọn xác nhận quầy (chọn từ danh sách lân cận hoặc tạo điểm quầy mới)
-    fun confirmLocationOverride(request: ConfirmOverrideRequest) {
+    fun confirmLocationOverride(request: ConfirmOverrideRequest, startWaitTimer: Boolean) {
         if (_isSubmitting.value == true) return
         _isSubmitting.value = true
 
         viewModelScope.launch {
-            val result = locationRepository.confirmOverride(request)
-            _isSubmitting.value = false
+            val scan = pendingScan?.takeIf { it.reportId == request.reportId }
+            val coords = scan?.coords?.takeIf { request.newLocationName != null }
+            val result = try {
+                locationRepository.confirmOverride(request.copy(
+                    embeddingVector = scan?.embedding,
+                    embedderVersion = scan?.embedding?.let { Constants.COUNTER_EMBEDDER_VERSION },
+                    latitude = coords?.latitude,
+                    longitude = coords?.longitude
+                )).map { EstimateAction(it, startWaitTimer) }
+            } finally {
+                _isSubmitting.value = false
+            }
             _estimateResult.value = result
         }
     }
@@ -141,5 +173,17 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     fun clearFeedbackResult() {
         _feedbackResult.value = null
+    }
+
+    data class EstimateAction(val data: ResolveEstimateData, val startWaitTimer: Boolean = false)
+
+    private data class PendingScan(
+        val reportId: Int,
+        val coords: LocationCoordinates,
+        val embedding: List<Float>?
+    )
+
+    private companion object {
+        const val EMBEDDING_TIMEOUT_MS = 2_000L
     }
 }

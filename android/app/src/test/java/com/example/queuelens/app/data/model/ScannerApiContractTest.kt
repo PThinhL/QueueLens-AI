@@ -21,6 +21,39 @@ class ScannerApiContractTest {
     private val gson = Gson()
 
     @Test
+    fun scannerSendsMobileNetVectorWithItsVersion() {
+        val vector = List(1024) { if (it == 0) 1f else 0f }
+        val request = ResolveEstimateRequest(
+            latitude = 10.25,
+            longitude = 106.5,
+            aiCount = 4,
+            confirmedCount = 5,
+            detectorModel = Constants.DETECTOR_MODEL_NAME,
+            embeddingVector = vector,
+            embedderVersion = Constants.COUNTER_EMBEDDER_VERSION
+        )
+        val json = gson.toJsonTree(request).asJsonObject
+        assertEquals(1024, json.getAsJsonArray("embedding_vector").size())
+        assertEquals("mobilenet_v3_small_1024_v1", json.get("embedder_version").asString)
+    }
+
+    @Test
+    fun confirmingANewCounterUsesTheScanCoordinatesAndVersionedVector() {
+        val request = ConfirmOverrideRequest(reportId = 42, newLocationName = "Quầy mới").copy(
+            latitude = 10.253,
+            longitude = 106.501,
+            embeddingVector = List(1024) { if (it == 0) 1f else 0f },
+            embedderVersion = Constants.COUNTER_EMBEDDER_VERSION
+        )
+        val json = gson.toJsonTree(request).asJsonObject
+        assertEquals(10.253, json.get("lat").asDouble, 1e-9)
+        assertEquals(106.501, json.get("lng").asDouble, 1e-9)
+        assertEquals(1024, json.getAsJsonArray("embedding_vector").size())
+        assertEquals("mobilenet_v3_small_1024_v1", json.get("embedder_version").asString)
+        assertFalse(json.has("selected_location_id"))
+    }
+
+    @Test
     fun resolveSerializesGpsAndCountsWithoutAnEmbedding() {
         val request = ResolveEstimateRequest(
             latitude = 10.25,
