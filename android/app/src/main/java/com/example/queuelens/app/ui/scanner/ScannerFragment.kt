@@ -16,17 +16,22 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.example.queuelens.app.data.model.response.ResolveEstimateData
+import com.example.queuelens.app.data.model.request.ConfirmOverrideRequest
 import com.example.queuelens.app.databinding.FragmentScannerBinding
 import com.example.queuelens.app.ml.CounterEmbedderHelper
 import com.example.queuelens.app.ml.PeopleDetectorHelper
 import com.google.android.material.snackbar.Snackbar
+import com.google.gson.Gson
+import kotlinx.coroutines.CompletableDeferred
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
 class ScannerFragment : Fragment() {
 
+    @Volatile
     private var _binding: FragmentScannerBinding? = null
     private val binding get() = _binding!!
 
@@ -35,6 +40,7 @@ class ScannerFragment : Fragment() {
     private lateinit var peopleDetectorHelper: PeopleDetectorHelper
     private lateinit var counterEmbedderHelper: CounterEmbedderHelper
     private lateinit var cameraExecutor: ExecutorService
+    private var pendingFrame = AtomicReference<CompletableDeferred<List<Float>?>?>()
 
     private var cameraProvider: ProcessCameraProvider? = null
 
@@ -67,6 +73,7 @@ class ScannerFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         cameraExecutor = Executors.newSingleThreadExecutor()
+        pendingFrame = AtomicReference()
         peopleDetectorHelper = PeopleDetectorHelper(requireContext()).apply {
             onError = { errorMsg ->
                 activity?.runOnUiThread {
@@ -76,7 +83,17 @@ class ScannerFragment : Fragment() {
                 }
             }
         }
-        counterEmbedderHelper = CounterEmbedderHelper(requireContext())
+        counterEmbedderHelper = CounterEmbedderHelper(requireContext().applicationContext)
+
+        childFragmentManager.setFragmentResultListener(
+            ConfirmLocationBottomSheet.TAG,
+            viewLifecycleOwner
+        ) { _, result ->
+            val requestJson = result.getString(ConfirmLocationBottomSheet.REQUEST_JSON)
+                ?: return@setFragmentResultListener
+            val request = Gson().fromJson(requestJson, ConfirmOverrideRequest::class.java)
+            viewModel.confirmLocationOverride(request, result.getBoolean(ConfirmLocationBottomSheet.START_WAIT_TIMER))
+        }
 
         setupUiListeners()
         observeViewModel()
@@ -127,6 +144,7 @@ class ScannerFragment : Fragment() {
 
         // Chốt số lượng người & gửi tọa độ GPS lên Backend để dự đoán thời gian chờ
         binding.btnCaptureEstimate.setOnClickListener {
+            if (viewModel.isSubmitting.value == true) return@setOnClickListener
             if (!hasLocationPermission()) {
                 permissionLauncher.launch(
                     arrayOf(
@@ -142,7 +160,12 @@ class ScannerFragment : Fragment() {
                 return@setOnClickListener
             }
 
-            viewModel.captureAndEstimate(embeddingVector = null)
+            val frameEmbedding = if (hasCameraPermission()) {
+                CompletableDeferred<List<Float>?>().also { pendingFrame.getAndSet(it)?.complete(null) }
+            } else {
+                null
+            }
+            viewModel.captureAndEstimate(frameEmbedding)
         }
     }
 
@@ -170,6 +193,7 @@ class ScannerFragment : Fragment() {
         }
 
         viewModel.isSubmitting.observe(viewLifecycleOwner) { submitting ->
+            confirmationSheet()?.setSubmitting(submitting)
             binding.progressSubmitting.visibility = if (submitting) View.VISIBLE else View.GONE
             binding.btnCaptureEstimate.isEnabled = !submitting
             binding.btnCaptureEstimate.text = if (submitting) {
@@ -183,11 +207,16 @@ class ScannerFragment : Fragment() {
             result ?: return@observe
             viewModel.clearEstimateResult()
 
-            result.onSuccess { estimateData ->
-                showConfirmLocationSheet(estimateData)
+            result.onSuccess { action ->
+                confirmationSheet()?.dismiss()
+                if (action.startWaitTimer) {
+                    showActiveWaitDialog(action.data)
+                } else {
+                    showConfirmLocationSheet(action.data)
+                }
             }.onFailure { error ->
                 Snackbar.make(
-                    binding.root,
+                    confirmationSheet()?.view ?: binding.root,
                     error.message ?: "Không thể dự đoán thời gian chờ",
                     Snackbar.LENGTH_LONG
                 ).show()
@@ -217,17 +246,12 @@ class ScannerFragment : Fragment() {
 
     private fun showConfirmLocationSheet(estimateData: ResolveEstimateData) {
         if (!isAdded) return
-        val bottomSheet = ConfirmLocationBottomSheet.newInstance(estimateData).apply {
-            onConfirmOverride = { overrideRequest ->
-                viewModel.confirmLocationOverride(overrideRequest)
-            }
-            onStartWaitTimer = { confirmedData ->
-                showActiveWaitDialog(confirmedData)
-            }
-        }
-
-        bottomSheet.show(childFragmentManager, ConfirmLocationBottomSheet.TAG)
+        ConfirmLocationBottomSheet.newInstance(estimateData)
+            .show(childFragmentManager, ConfirmLocationBottomSheet.TAG)
     }
+
+    private fun confirmationSheet() =
+        childFragmentManager.findFragmentByTag(ConfirmLocationBottomSheet.TAG) as? ConfirmLocationBottomSheet
 
     private fun showActiveWaitDialog(data: ResolveEstimateData) {
         if (!isAdded) return
@@ -267,17 +291,21 @@ class ScannerFragment : Fragment() {
 
     private fun startCamera() {
         val context = context ?: return
+        val scannerBinding = _binding ?: return
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
 
         cameraProviderFuture.addListener({
-            if (_binding == null) return@addListener
+            if (_binding !== scannerBinding) return@addListener
 
             val provider = cameraProviderFuture.get()
             cameraProvider = provider
+            val detector = peopleDetectorHelper
+            val embedder = counterEmbedderHelper
+            val frameRequests = pendingFrame
 
             val preview = Preview.Builder()
                 .build()
-                .also { it.surfaceProvider = binding.previewView.surfaceProvider }
+                .also { it.surfaceProvider = scannerBinding.previewView.surfaceProvider }
 
             val imageAnalyzer = ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -285,21 +313,31 @@ class ScannerFragment : Fragment() {
                 .also { analysis ->
                     analysis.setAnalyzer(cameraExecutor) { imageProxy ->
                         try {
-                            val currentBinding = _binding ?: return@setAnalyzer
-                            val roi = currentBinding.overlayView.getNormalizedRoi()
-                            val output = peopleDetectorHelper.detectFromImageProxy(imageProxy, roi)
+                            if (_binding !== scannerBinding) return@setAnalyzer
+                            val embedding = frameRequests.getAndSet(null)
+                            val rotation = imageProxy.imageInfo.rotationDegrees
+                            val frame = imageProxy.toBitmap()
+                            try {
+                                val roi = scannerBinding.overlayView.getNormalizedRoi()
+                                val output = detector.detectFromBitmap(frame, rotation, roi)
+                                scannerBinding.overlayView.updateDetections(output.detections)
+                                viewModel.onRawFrameCount(output.countedPeople)
 
-                            currentBinding.overlayView.updateDetections(output.detections)
-                            viewModel.onRawFrameCount(output.countedPeople)
-
-                            currentBinding.tvInferenceStats.post {
-                                _binding?.tvInferenceStats?.text = String.format(
-                                    Locale.US,
-                                    "Trong vùng: %d / Tổng: %d (%d ms)",
-                                    output.countedPeople,
-                                    output.totalDetectedPeople,
-                                    output.inferenceTimeMs
-                                )
+                                scannerBinding.tvInferenceStats.post {
+                                    if (_binding !== scannerBinding) return@post
+                                    scannerBinding.tvInferenceStats.text = String.format(
+                                        Locale.US,
+                                        "Trong vùng: %d / Tổng: %d (%d ms)",
+                                        output.countedPeople,
+                                        output.totalDetectedPeople,
+                                        output.inferenceTimeMs
+                                    )
+                                }
+                                if (embedding?.isActive == true) {
+                                    embedding.complete(embedder.extractEmbedding(frame, rotation))
+                                }
+                            } finally {
+                                frame.recycle()
                             }
                         } finally {
                             imageProxy.close()
@@ -351,12 +389,23 @@ class ScannerFragment : Fragment() {
         return fine || coarse
     }
 
+    override fun onStop() {
+        pendingFrame.getAndSet(null)?.complete(null)
+        super.onStop()
+    }
+
     override fun onDestroyView() {
-        super.onDestroyView()
-        cameraProvider?.unbindAll()
-        cameraExecutor.shutdown()
-        peopleDetectorHelper.close()
-        counterEmbedderHelper.close()
+        pendingFrame.getAndSet(null)?.complete(null)
         _binding = null
+        cameraProvider?.unbindAll()
+        cameraProvider = null
+        val detector = peopleDetectorHelper
+        val embedder = counterEmbedderHelper
+        cameraExecutor.execute {
+            detector.close()
+            embedder.close()
+        }
+        cameraExecutor.shutdown()
+        super.onDestroyView()
     }
 }

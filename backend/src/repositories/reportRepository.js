@@ -1,7 +1,7 @@
 import { pool } from '../config/db.js';
 //Kiểm tra lượt gửi báo cáo gần nhất của user tại cùng 1 quầy để chống spam
-export async function findRecentReportByUserAndLocation(userId, locationId, cooldownSec) {
-  const [rows] = await pool.execute(
+export async function findRecentReportByUserAndLocation(userId, locationId, cooldownSec, db = pool) {
+  const [rows] = await db.execute(
     `SELECT
        id,
        created_at,
@@ -74,13 +74,22 @@ export async function findReportById(reportId) {
   return rows[0] || null;
 }
 
+export async function lockReportForConfirmation(reportId, connection) {
+  const [[report]] = await connection.execute(
+    `SELECT id, location_id, user_id, ai_count, confirmed_count, status
+     FROM queue_reports WHERE id = ? FOR UPDATE`,
+    [reportId]
+  );
+  return report || null;
+}
+
 export async function reassignReportLocation({
   reportId,
   newLocationId,
   predictedWaitSec,
   crowdLevel,
-}) {
-  const [result] = await pool.execute(
+}, db = pool) {
+  const [result] = await db.execute(
     `UPDATE queue_reports
      SET location_id = ?, predicted_wait_sec = ?, crowd_level = ?
      WHERE id = ?`,

@@ -13,5 +13,17 @@ data class ConfirmOverrideRequest(
     val newLocationName: String? = null,
 
     @SerializedName("category_id")
-    val categoryId: String? = null
+    val categoryId: String? = null,
+
+    @SerializedName("embedding_vector")
+    val embeddingVector: List<Float>? = null,
+
+    @SerializedName("embedder_version")
+    val embedderVersion: String? = null,
+
+    @SerializedName("lat")
+    val latitude: Double? = null,
+
+    @SerializedName("lng")
+    val longitude: Double? = null
 )

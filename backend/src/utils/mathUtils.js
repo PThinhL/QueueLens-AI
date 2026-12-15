@@ -30,13 +30,13 @@ export function parseEmbeddingVector(rawVector) {
   if (!rawVector) return null;
 
   if (Array.isArray(rawVector)) {
-    return rawVector.map(Number);
+    return rawVector;
   }
 
   if (typeof rawVector === 'string') {
     try {
       const parsed = JSON.parse(rawVector);
-      return Array.isArray(parsed) ? parsed.map(Number) : null;
+      return Array.isArray(parsed) ? parsed : null;
     } catch {
       return null;
     }
@@ -56,15 +56,16 @@ export function cosineSimilarity(vecA, vecB) {
   let normB = 0;
 
   for (let i = 0; i < vecA.length; i += 1) {
-    const a = Number(vecA[i]);
-    const b = Number(vecB[i]);
+    const a = vecA[i];
+    const b = vecB[i];
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
     dotProduct += a * b;
     normA += a * a;
     normB += b * b;
   }
 
-  if (normA === 0 || normB === 0) return 0;
-
-  const similarity = dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+  const product = Math.sqrt(normA) * Math.sqrt(normB);
+  if (!Number.isFinite(product) || product === 0 || !Number.isFinite(dotProduct)) return null;
+  const similarity = dotProduct / product;
   return Math.max(-1, Math.min(1, similarity));
 }
