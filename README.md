@@ -20,7 +20,7 @@ QueueLens AI giúp người dùng quan sát tình trạng hàng chờ tại các
 | Backend | Node.js, Express |
 | Database | MySQL/MariaDB |
 | Authentication | JWT, Firebase Authentication |
-| Đăng nhập | Email/Password, Google |
+| Đăng nhập | Email/Password, Google, Facebook |
 | Quên mật khẩu | OTP qua Gmail SMTP |
 
 ## 3. Cấu trúc repository
@@ -57,7 +57,7 @@ QueueLens AI giúp người dùng quan sát tình trạng hàng chờ tại các
 - Tích hợp MobileNetV3-Small vào luồng scanner.
 - Dữ liệu embedding tham chiếu để nhận diện quầy.
 - Hoàn thiện lifecycle báo cáo và xử lý hủy quét.
-- Facebook Login.
+- Kiểm thử Facebook Login trên thiết bị với cấu hình Meta/Firebase của nhóm.
 - Regression test và kiểm thử trên thiết bị thật.
 
 ## 6. Hướng dẫn chạy dự án
@@ -81,6 +81,23 @@ QueueLens AI giúp người dùng quan sát tình trạng hàng chờ tại các
 7. Chạy `npm run dev` hoặc script được cấu hình trong `package.json`.
 
 **Lưu ý:** Repo không chứa mật khẩu, private key, `.env` hoặc Firebase Admin credentials. Người chạy dự án cần tự cấu hình các thông tin này.
+
+### Cấu hình Facebook Login
+
+1. Trong Meta for Developers, bật Facebook Login, khai báo Android package `com.example.queuelens.app`, class `com.example.queuelens.app.ui.auth.LoginActivity` và Key Hash của keystore dùng để ký APK. Với app ở Development mode, thêm tài khoản dùng để thử vào vai trò thích hợp trong Meta.
+2. Trong Firebase Authentication → Sign-in method, bật Facebook cho cùng Firebase project đang dùng trên Android và backend. Nhập Meta App ID và App Secret tại Firebase Console, rồi thêm OAuth redirect URI mà Firebase cung cấp vào **Valid OAuth Redirect URIs** của Meta.
+3. Thêm hai giá trị dưới đây vào `~/.gradle/gradle.properties` trên máy build. **Client Token** và **App Secret** là hai giá trị khác nhau. Giữ App Secret trong Firebase Console.
+
+   ```properties
+   QUEUELENS_FACEBOOK_APP_ID=<Meta App ID>
+   QUEUELENS_FACEBOOK_CLIENT_TOKEN=<Meta Client Token>
+   ```
+
+4. Chạy backend HTTPS với Firebase Admin của cùng project và JWT secret theo `backend/.env.example`. Dùng database đã áp dụng `002_social_auth.sql`. Build Android với API URL HTTPS, ví dụ `./gradlew :app:assembleDebug "-PQUEUELENS_API_BASE_URL=https://10.0.2.2:3443/api/"`, và dùng chứng chỉ mà thiết bị tin cậy. Nút **Tiếp tục với Facebook** xuất hiện khi build có đủ hai giá trị Meta ở bước 3.
+
+Facebook Login dùng `/api/auth/social/exchange` để đổi Firebase ID token lấy JWT QueueLens. Khi tạo tài khoản, Facebook cần cung cấp email hợp lệ. Email đã thuộc tài khoản QueueLens khác sẽ trả về lỗi xung đột. Các lần đăng nhập sau tra cứu theo định danh Facebook để giữ cùng `user_id`.
+
+Khi kiểm thử trên thiết bị, đăng nhập Facebook hai lần và xác nhận chỉ có một bản ghi `facebook.com` cho cùng tài khoản. Thử hủy hộp thoại, mất mạng, tài khoản thiếu email hoặc trùng email và đăng xuất/mở lại app. Chạy lại Google Sign-In, đăng ký/đăng nhập email và khôi phục mật khẩu bằng OTP.
 
 ## 7. Quy trình làm việc nhóm
 

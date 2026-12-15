@@ -9,6 +9,9 @@ val queueLensApiUrl = providers.gradleProperty("QUEUELENS_API_BASE_URL")
     .orElse("http://10.0.2.2:3000/api/")
     .get()
 val apiUri = URI(queueLensApiUrl)
+val facebookAppId = providers.gradleProperty("QUEUELENS_FACEBOOK_APP_ID").orElse("").get().trim()
+val facebookClientToken = providers.gradleProperty("QUEUELENS_FACEBOOK_CLIENT_TOKEN").orElse("").get().trim()
+val facebookLoginConfigured = facebookAppId.isNotEmpty() && facebookClientToken.isNotEmpty()
 require(
     (queueLensApiUrl == "http://10.0.2.2:3000/api/" || apiUri.scheme == "https") &&
         apiUri.host != null && apiUri.userInfo == null && apiUri.rawQuery == null &&
@@ -33,10 +36,15 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "QUEUELENS_API_BASE_URL", "\"$queueLensApiUrl\"")
+        buildConfigField("boolean", "FACEBOOK_LOGIN_CONFIGURED", facebookLoginConfigured.toString())
+        resValue("string", "facebook_app_id", facebookAppId)
+        resValue("string", "facebook_client_token", facebookClientToken)
+        resValue("string", "fb_login_protocol_scheme", if (facebookLoginConfigured) "fb$facebookAppId" else "")
     }
 
     buildFeatures {
         buildConfig = true
+        resValues = true
         viewBinding = true
     }
 
@@ -53,6 +61,7 @@ android {
 dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    implementation(libs.facebook.login)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.google.identity.googleid)

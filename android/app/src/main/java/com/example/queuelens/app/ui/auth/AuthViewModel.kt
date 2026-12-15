@@ -10,9 +10,13 @@ import com.example.queuelens.app.R
 import com.example.queuelens.app.data.model.response.AuthData
 import com.example.queuelens.app.data.remote.RetrofitClient
 import com.example.queuelens.app.data.repository.AuthRepository
-import com.example.queuelens.app.data.repository.GoogleSignInError
+import com.example.queuelens.app.data.repository.SocialSignInError
+import com.example.queuelens.app.data.repository.SocialSignInProvider
 import com.example.queuelens.app.utils.SessionManager
+import com.google.firebase.auth.AuthCredential
+import com.google.firebase.auth.FacebookAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -34,28 +38,49 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     fun isUserLoggedIn(): Boolean = authRepository.isLoggedIn()
 
     fun signInWithGoogle(googleIdToken: String) {
+        signInWithSocialCredential(SocialSignInProvider.GOOGLE) {
+            GoogleAuthProvider.getCredential(googleIdToken, null)
+        }
+    }
+
+    fun signInWithFacebook(accessToken: String) {
+        signInWithSocialCredential(SocialSignInProvider.FACEBOOK) {
+            FacebookAuthProvider.getCredential(accessToken)
+        }
+    }
+
+    private fun signInWithSocialCredential(
+        provider: SocialSignInProvider,
+        createCredential: () -> AuthCredential
+    ) {
         if (_isLoading.value == true) return
         _isLoading.value = true
         viewModelScope.launch {
             val result = try {
                 val firebaseAuth = FirebaseAuth.getInstance()
                 val firebaseIdToken = try {
-                    val credential = GoogleAuthProvider.getCredential(googleIdToken, null)
-                    val user = firebaseAuth.signInWithCredential(credential).await().user
+                    val user = firebaseAuth.signInWithCredential(createCredential()).await().user
                     user?.getIdToken(false)?.await()?.token
                 } finally {
                     // Firebase authenticates the exchange. QueueLens owns the app session.
                     firebaseAuth.signOut()
                 }
                 if (firebaseIdToken.isNullOrBlank()) {
-                    Result.failure(GoogleSignInError(R.string.google_sign_in_invalid))
+                    Result.failure(SocialSignInError(provider.invalidMessage))
                 } else {
-                    authRepository.exchangeFirebaseIdToken(firebaseIdToken)
+                    authRepository.exchangeFirebaseIdToken(firebaseIdToken, provider)
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (_: FirebaseAuthUserCollisionException) {
+                val message = if (provider == SocialSignInProvider.FACEBOOK) {
+                    R.string.google_sign_in_email_conflict
+                } else {
+                    provider.failedMessage
+                }
+                Result.failure(SocialSignInError(message))
             } catch (_: Exception) {
-                Result.failure(GoogleSignInError(R.string.google_sign_in_failed))
+                Result.failure(SocialSignInError(provider.failedMessage))
             } finally {
                 _isLoading.value = false
             }
