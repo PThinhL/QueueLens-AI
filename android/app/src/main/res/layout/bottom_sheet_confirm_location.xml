@@ -120,13 +120,15 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnStartWaitTimer"
+            android:textColor="#FFFFFF"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content"
+            android:minHeight="52dp"
             android:layout_marginTop="16dp"
             android:text="Đúng quầy này — Bắt đầu bấm giờ chờ"
             android:textAllCaps="false"
             android:textSize="15sp"
-            app:backgroundTint="#16A34A"
+            app:backgroundTint="#15803D"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton

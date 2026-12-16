@@ -1,14 +1,17 @@
 package com.example.queuelens.app.ui.scanner
 
 import android.app.Application
+import android.graphics.RectF
 import android.os.SystemClock
 import android.util.Log
+import com.example.queuelens.app.BuildConfig
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.queuelens.app.data.model.request.ConfirmOverrideRequest
 import com.example.queuelens.app.data.model.response.FeedbackData
+import com.example.queuelens.app.data.model.response.NearbyLocationItem
 import com.example.queuelens.app.data.model.response.ResolveEstimateData
 import com.example.queuelens.app.data.remote.RetrofitClient
 import com.example.queuelens.app.data.repository.LocationRepository
@@ -55,13 +58,50 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private val _feedbackResult = MutableLiveData<Result<FeedbackData>?>()
     val feedbackResult: LiveData<Result<FeedbackData>?> = _feedbackResult
 
-    //Nhận số lượng người đếm thô từ từng khung hình CameraX và đưa qua bộ lọc trung vị.
-    fun onRawFrameCount(rawCount: Int) {
+    internal val session = ScanSession()
+    var galleryRegion: RectF? = null
+        private set
+
+    fun beginSource(gallery: Boolean) {
+        session.begin(gallery)
+        galleryRegion = null
+        frameStabilizer.reset()
+        _stabilizedAiCount.value = 0
+        resetManualAdjustment()
+        if (gallery) pendingScan = null
+    }
+
+    fun setGalleryCount(count: Int, region: RectF) {
+        if (!session.gallery) return
+        val changed = galleryRegion != region
+        galleryRegion = RectF(region)
+        _stabilizedAiCount.value = count
+        if (changed || _isManualAdjusted.value != true) resetManualAdjustment()
+    }
+
+    // Rotation re-decodes the same photo. Keep its region and any manual correction.
+    fun resumePhoto() {
+        check(session.gallery)
+        session.begin(gallery = true)
+    }
+
+    suspend fun nearbyReferenceCounters(): Result<List<NearbyLocationItem>> {
+        if (!session.gallery) return Result.failure(IllegalStateException())
+        val token = session.generation
+        val coords = locationHelper.getCurrentLocation().getOrElse { return Result.failure(it) }
+        if (token != session.generation) return Result.failure(IllegalStateException())
+        return locationRepository.getNearbyLocations(coords.latitude, coords.longitude).map { data ->
+            data.locations.filter { referenceWaitSeconds(1, it) != null }
+        }
+    }
+
+    fun onRawFrameCount(token: Long, rawCount: Int) {
+        if (!session.acceptCameraFrame(token)) return
         val stable = frameStabilizer.addAndGetStabilizedCount(rawCount)
         if (_stabilizedAiCount.value != stable) {
-            _stabilizedAiCount.postValue(stable)
+            _stabilizedAiCount.value = stable
             if (_isManualAdjusted.value != true) {
-                _confirmedCount.postValue(stable)
+                _confirmedCount.value = stable
             }
         }
     }
@@ -90,7 +130,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     //Chốt số người hiện tại, lấy GPS và gửi lên API /api/locations/resolve-and-estimate
     fun captureAndEstimate(frameEmbedding: CompletableDeferred<List<Float>?>?) {
-        if (_isSubmitting.value == true) return
+        if (!session.canReport || _isSubmitting.value == true) return
         _isSubmitting.value = true
         pendingScan = null
         val aiCount = _stabilizedAiCount.value ?: 0
@@ -118,7 +158,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                         ).map { estimate ->
                             pendingScan = PendingScan(estimate.reportId, coords, vector)
                             val elapsedMs = SystemClock.elapsedRealtime() - startedAt
-                            Log.d("QueueLensScan", "Estimate elapsedMs=$elapsedMs, " +
+                            if (BuildConfig.DEBUG) Log.d("QueueLensScan", "Estimate elapsedMs=$elapsedMs, " +
                                 "embedding=${vector != null}, match=${estimate.matching?.matchMode}")
                             EstimateAction(estimate)
                         }
@@ -135,7 +175,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     //Gửi lựa chọn xác nhận quầy (chọn từ danh sách lân cận hoặc tạo điểm quầy mới)
     fun confirmLocationOverride(request: ConfirmOverrideRequest, startWaitTimer: Boolean) {
-        if (_isSubmitting.value == true) return
+        if (session.gallery || _isSubmitting.value == true) return
         _isSubmitting.value = true
 
         viewModelScope.launch {
@@ -157,7 +197,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     //Gửi thời gian chờ thực tế đo được để Backend tự học (EMA)
     fun submitActualWaitFeedback(reportId: Int, actualWaitSec: Int) {
-        if (_isSubmitting.value == true) return
+        if (session.gallery || _isSubmitting.value == true) return
         _isSubmitting.value = true
 
         viewModelScope.launch {

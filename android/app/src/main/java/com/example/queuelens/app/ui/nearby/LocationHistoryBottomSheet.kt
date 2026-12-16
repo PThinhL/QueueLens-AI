@@ -12,6 +12,8 @@ import com.example.queuelens.app.databinding.BottomSheetLocationHistoryBinding
 import com.example.queuelens.app.databinding.ItemLocationHistoryBinding
 import com.example.queuelens.app.utils.FormatUtils
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import kotlin.math.roundToInt
 
 class LocationHistoryBottomSheet : BottomSheetDialogFragment() {
@@ -23,6 +25,11 @@ class LocationHistoryBottomSheet : BottomSheetDialogFragment() {
 
     private var locationId: Int = -1
     private var locationName: String = ""
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? BottomSheetDialog)?.behavior?.state = BottomSheetBehavior.STATE_EXPANDED
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

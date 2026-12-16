@@ -2,10 +2,15 @@ package com.example.queuelens.app.ui.main
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import com.example.queuelens.app.R
 import com.example.queuelens.app.databinding.ActivityMainBinding
+import com.example.queuelens.app.ui.applyScreenInsets
 import com.example.queuelens.app.ui.auth.LoginActivity
 import com.example.queuelens.app.ui.nearby.NearbyFragment
 import com.example.queuelens.app.ui.profile.ProfileFragment
@@ -26,17 +31,19 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        configureTabInsets()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         setupBottomNavigation()
 
         if (savedInstanceState == null) {
-            binding.bottomNavigation.selectedItemId = R.id.nav_scanner
+            switchFragment(ScannerFragment())
         }
     }
 
     private fun setupBottomNavigation() {
+        binding.bottomNavigation.setOnItemReselectedListener { /* Keep the current analysis. */ }
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             val selectedFragment: Fragment = when (item.itemId) {
                 R.id.nav_scanner -> ScannerFragment()
@@ -68,4 +75,20 @@ class MainActivity : AppCompatActivity() {
         startActivity(intent)
         finish()
     }
+}
+
+internal fun AppCompatActivity.configureTabInsets() {
+    enableEdgeToEdge()
+    supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
+        override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
+            if (f.id != R.id.fragmentContainer) return
+            val scanner = f is ScannerFragment
+            WindowCompat.getInsetsController(window, v).apply {
+                isAppearanceLightStatusBars = !scanner
+                isAppearanceLightNavigationBars = true
+            }
+            // Scanner draws under the bars and applies insets just to its controls.
+            if (!scanner) v.applyScreenInsets(aboveBottomBar = true)
+        }
+    }, false)
 }

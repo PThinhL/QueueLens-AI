@@ -11,7 +11,10 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingLeft="24dp"
+        android:paddingTop="10dp"
+        android:paddingRight="24dp"
+        android:paddingBottom="16dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -121,7 +124,8 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRegister"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
                     android:layout_marginTop="20dp"
                     android:text="Đăng ký"
                     android:textAllCaps="false"
@@ -138,6 +142,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:padding="8dp"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
             android:text="Đã có tài khoản? Quay lại đăng nhập"
             android:textColor="#2563EB"
             android:textSize="15sp"

@@ -1,6 +1,7 @@
 package com.example.queuelens.app.data.repository
 
 import android.util.Log
+import com.example.queuelens.app.BuildConfig
 import com.example.queuelens.app.R
 import com.example.queuelens.app.data.model.request.ForgotPasswordRequest
 import com.example.queuelens.app.data.model.request.LoginRequest
@@ -30,7 +31,24 @@ class AuthRepository(
 
     internal suspend fun exchangeFirebaseIdToken(idToken: String, provider: SocialSignInProvider): Result<AuthData> {
         return try {
+            logFacebookAuth(provider) { "Social exchange attempted" }
             val response = apiService.exchangeFirebaseIdToken(SocialExchangeRequest(idToken))
+            logFacebookAuth(provider) {
+                // Only report known server codes. Never print arbitrary response fields.
+                val code = response.body()?.code ?: runCatching {
+                    val source = response.errorBody()?.source()?.peek() ?: return@runCatching null
+                    if (source.request(8193)) return@runCatching null
+                    JSONObject(source.readUtf8()).optString("code")
+                }.getOrNull()
+                val safeCode = when (code) {
+                    "SOCIAL_AUTH_UNAVAILABLE", "INVALID_SOCIAL_TOKEN", "SOCIAL_EMAIL_REQUIRED",
+                    "SOCIAL_EMAIL_CONFLICT", "HTTPS_REQUIRED", "SOCIAL_RATE_LIMIT",
+                    "VALIDATION_ERROR", "INVALID_JSON", "DUPLICATE_ENTRY", "ROUTE_NOT_FOUND",
+                    "INTERNAL_SERVER_ERROR" -> code
+                    else -> "unavailable"
+                }
+                "Social exchange HTTP=${response.code()} code=$safeCode"
+            }
             response.errorBody()?.close()
             val data = response.body()?.takeIf { it.success }?.data
             val error = when (response.code()) {
@@ -46,16 +64,20 @@ class AuthRepository(
                 else -> provider.failedMessage
             }
             if (!response.isSuccessful || data?.token?.matches(jwtFormat) != true || data.user.id <= 0) {
+                logFacebookAuth(provider) { "Exchange response rejected" }
                 Result.failure(SocialSignInError(error))
             } else {
                 saveSession(data)
+                logFacebookAuth(provider) { "Exchange session saved" }
                 Result.success(data)
             }
         } catch (error: CancellationException) {
             throw error
-        } catch (_: IOException) {
+        } catch (error: IOException) {
+            logFacebookAuth(provider) { "Exchange failed type=${error.javaClass.simpleName}" }
             Result.failure(SocialSignInError(R.string.google_sign_in_connection_failed))
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            logFacebookAuth(provider) { "Exchange failed type=${error.javaClass.simpleName}" }
             Result.failure(SocialSignInError(provider.failedMessage))
         }
     }
@@ -137,6 +159,15 @@ class AuthRepository(
 
     fun logout() {
         sessionManager.clearSession()
+    }
+}
+
+internal inline fun logFacebookAuth(
+    provider: SocialSignInProvider = SocialSignInProvider.FACEBOOK,
+    message: () -> String
+) {
+    if (BuildConfig.DEBUG && provider == SocialSignInProvider.FACEBOOK) {
+        Log.d("QueueLensAuth", message())
     }
 }
 

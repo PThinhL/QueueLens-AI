@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.example.queuelens.app.ui.setFormContent
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -17,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.queuelens.app.BuildConfig
 import com.example.queuelens.app.R
 import com.example.queuelens.app.data.repository.SocialSignInError
+import com.example.queuelens.app.data.repository.logFacebookAuth
 import com.example.queuelens.app.databinding.ActivityLoginBinding
 import com.example.queuelens.app.ui.main.MainActivity
 import com.example.queuelens.app.utils.Constants
@@ -50,7 +52,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding = ActivityLoginBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setFormContent(binding.root)
         if (savedInstanceState == null && intent.hasExtra(RECOVERY_EMAIL)) {
             binding.etEmail.setText(intent.getStringExtra(RECOVERY_EMAIL))
             Snackbar.make(binding.root, R.string.recovery_reset_success, Snackbar.LENGTH_LONG).show()
@@ -95,6 +97,7 @@ class LoginActivity : AppCompatActivity() {
         val callbackManager = CallbackManager.Factory.create()
         loginManager.registerCallback(callbackManager, object : FacebookCallback<LoginResult> {
             override fun onSuccess(result: LoginResult) {
+                logFacebookAuth { "Facebook callback success expired=${result.accessToken.isExpired}" }
                 // The SDK is only used to obtain a credential. The app session uses QueueLens JWT.
                 val accessToken = result.accessToken.token
                 loginManager.logOut()
@@ -103,10 +106,12 @@ class LoginActivity : AppCompatActivity() {
             }
 
             override fun onCancel() {
+                logFacebookAuth { "Facebook callback cancelled" }
                 finishFacebookChooser()
             }
 
             override fun onError(error: FacebookException) {
+                logFacebookAuth { "Facebook callback failed type=${error.javaClass.simpleName}" }
                 finishFacebookChooser()
                 showAuthError(R.string.facebook_sign_in_failed)
             }
@@ -131,7 +136,8 @@ class LoginActivity : AppCompatActivity() {
         updateAuthControls(false)
         try {
             launcher.launch(listOf("public_profile", "email"))
-        } catch (_: FacebookException) {
+        } catch (error: FacebookException) {
+            logFacebookAuth { "Facebook launch failed type=${error.javaClass.simpleName}" }
             finishFacebookChooser()
             showAuthError(R.string.facebook_sign_in_failed)
         }

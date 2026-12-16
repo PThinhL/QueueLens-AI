@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.example.queuelens.app.ui.setFormContent
 import androidx.core.view.isVisible
 import com.example.queuelens.app.R
 import com.example.queuelens.app.databinding.ActivityResetPasswordBinding
@@ -22,7 +23,7 @@ class ResetPasswordActivity : AppCompatActivity() {
         }
 
         binding = ActivityResetPasswordBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setFormContent(binding.root)
         binding.tvInstructions.text = getString(R.string.recovery_check_email, email)
         viewModel.setResendDeadline(
             savedInstanceState?.getLong(RECOVERY_RESEND_DEADLINE)

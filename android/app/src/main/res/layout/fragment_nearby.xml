@@ -13,7 +13,7 @@
         android:background="#FFFFFF"
         android:orientation="vertical"
         android:paddingHorizontal="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="10dp"
         android:paddingBottom="10dp">
 
         <TextView
@@ -84,32 +84,39 @@
         android:background="#E2E8F0" />
 
     <!-- Thông báo yêu cầu quyền GPS -->
-    <LinearLayout
+    <ScrollView
         android:id="@+id/layoutPermissionRequired"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="28dp"
+        android:fillViewport="true"
         android:visibility="gone">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Cần quyền truy cập vị trí (GPS) để tìm các quầy hàng xung quanh bạn"
-            android:textColor="#334155"
-            android:textSize="15sp" />
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="8dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGrantLocationNearby"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginTop="14dp"
-            android:text="Cấp quyền Vị trí"
-            android:textAllCaps="false"
-            app:backgroundTint="#2563EB" />
-    </LinearLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="Cần quyền truy cập vị trí (GPS) để tìm các quầy hàng xung quanh bạn"
+                android:textColor="#334155"
+                android:textSize="15sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGrantLocationNearby"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:text="Cấp quyền Vị trí"
+                android:textAllCaps="false"
+                app:backgroundTint="#2563EB" />
+        </LinearLayout>
+    </ScrollView>
 
     <!-- Danh sách quầy kéo-để-làm-mới -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout

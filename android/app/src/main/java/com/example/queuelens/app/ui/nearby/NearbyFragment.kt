@@ -70,7 +70,18 @@ class NearbyFragment : Fragment() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Recheck server freshness when returning from the background.
+        if (hasLocationPermission() && !viewModel.nearbyLocations.value.isNullOrEmpty()) {
+            viewModel.loadNearbyLocations()
+        }
+    }
+
     private fun setupListeners() {
+        binding.swipeRefreshNearby.setOnChildScrollUpCallback { _, _ ->
+            binding.rvNearbyLocations.canScrollVertically(-1)
+        }
         binding.swipeRefreshNearby.setOnRefreshListener {
             checkPermissionAndLoad()
         }

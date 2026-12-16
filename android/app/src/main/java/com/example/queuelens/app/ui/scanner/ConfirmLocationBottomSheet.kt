@@ -13,6 +13,8 @@ import com.example.queuelens.app.databinding.BottomSheetConfirmLocationBinding
 import com.example.queuelens.app.utils.Constants
 import com.example.queuelens.app.utils.FormatUtils
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.gson.Gson
 import kotlin.math.roundToInt
 
@@ -23,6 +25,11 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
 
     private var estimateData: ResolveEstimateData? = null
     private var selectedCandidateId: Int? = null
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? BottomSheetDialog)?.behavior?.state = BottomSheetBehavior.STATE_EXPANDED
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

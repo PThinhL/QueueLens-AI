@@ -116,7 +116,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Chưa có dữ liệu quét hàng chờ tại điểm này"
-            android:textColor="#94A3B8"
+            android:textColor="#475569"
+            android:textStyle="bold"
             android:textSize="13sp"
             android:visibility="gone" />
 

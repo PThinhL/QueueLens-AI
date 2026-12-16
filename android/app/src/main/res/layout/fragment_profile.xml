@@ -15,7 +15,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -225,7 +227,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Mô hình AI: model.tflite (ngưỡng 40%)"
+                        android:text="Mô hình AI"
                         android:textColor="#475569"
                         android:textSize="13sp" />
 
@@ -234,7 +236,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Máy chủ API: http://localhost:3000/api/"
+                        android:text="Máy chủ API"
                         android:textColor="#475569"
                         android:textSize="13sp" />
                 </LinearLayout>

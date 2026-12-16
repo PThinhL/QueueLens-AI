@@ -11,7 +11,10 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingLeft="24dp"
+        android:paddingTop="10dp"
+        android:paddingRight="24dp"
+        android:paddingBottom="16dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -106,7 +109,8 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLogin"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
                     android:layout_marginTop="20dp"
                     android:text="Đăng nhập"
                     android:textAllCaps="false"
@@ -118,7 +122,8 @@
                     android:id="@+id/btnGoogleSignIn"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
                     android:layout_marginTop="8dp"
                     android:text="@string/google_sign_in" />
 
@@ -126,7 +131,8 @@
                     android:id="@+id/btnFacebookSignIn"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
                     android:layout_marginTop="8dp"
                     android:text="@string/facebook_sign_in"
                     android:visibility="gone" />
@@ -140,6 +146,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:padding="8dp"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
             android:text="Chưa có tài khoản? Đăng ký ngay"
             android:textColor="#2563EB"
             android:textSize="15sp"

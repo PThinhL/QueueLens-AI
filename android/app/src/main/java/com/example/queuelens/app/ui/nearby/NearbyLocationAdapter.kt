@@ -1,16 +1,27 @@
 package com.example.queuelens.app.ui.nearby
 
-import android.graphics.Color
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.example.queuelens.app.data.model.response.LatestReportDto
 import com.example.queuelens.app.data.model.response.NearbyLocationItem
 import com.example.queuelens.app.databinding.ItemNearbyLocationBinding
 import com.example.queuelens.app.utils.FormatUtils
 import kotlin.math.roundToInt
+
+// Freshness belongs to the API. Missing metadata must not imply a live zero wait.
+internal fun LatestReportDto?.unavailableReason(): String? {
+    if (this == null) return "Chưa có dữ liệu quét tại quầy này"
+    if (isStale == true) {
+        val age = minutesAgo?.takeIf { it > 0 }?.let { " · Lần cuối $it phút trước" }.orEmpty()
+        return "Dữ liệu đã cũ$age"
+    }
+    if (isStale == null || minutesAgo == null || minutesAgo < 0) return "Chưa có dữ liệu mới"
+    return null
+}
 
 class NearbyLocationAdapter(
     private val onItemClick: (NearbyLocationItem) -> Unit
@@ -40,14 +51,19 @@ class NearbyLocationAdapter(
             val distanceText = FormatUtils.formatDistanceKm(item.distanceKm)
             binding.tvCategoryAndDistance.text = "$categoryName • Cách $distanceText"
 
-            val avgSec = item.avgServiceSec.roundToInt()
-            binding.tvServiceSpeed.text = "Tốc độ TB: ${avgSec}s/người (${item.sampleCount} mẫu)"
+            binding.tvServiceSpeed.isVisible = item.sampleCount > 0
+            if (item.sampleCount > 0) {
+                val avgSec = item.avgServiceSec.roundToInt()
+                binding.tvServiceSpeed.text = "Tốc độ TB: ${avgSec}s/người (${item.sampleCount} mẫu)"
+            }
 
             val latest = item.latestReport
-            if (latest != null) {
-                binding.layoutLatestReport.visibility = View.VISIBLE
-                binding.tvNoReportHint.visibility = View.GONE
-
+            val reason = latest.unavailableReason()
+            binding.layoutLatestReport.isVisible = reason == null
+            binding.tvCrowdBadge.isVisible = reason == null
+            binding.tvNoReportHint.isVisible = reason != null
+            binding.tvNoReportHint.text = reason
+            if (latest != null && reason == null) {
                 binding.tvQueueCount.text = "${latest.confirmedCount} người"
                 binding.tvEstimatedWait.text = FormatUtils.formatWaitDuration(latest.estimatedWaitSec)
 
@@ -55,18 +71,8 @@ class NearbyLocationAdapter(
                 binding.tvCrowdBadge.setTextColor(FormatUtils.getCrowdLevelColor(latest.crowdLevel))
 
                 val minutesAgo = latest.minutesAgo
-                binding.tvReportTime.text = when {
-                    minutesAgo == null -> "Cập nhật gần đây"
-                    minutesAgo < 1 -> "Vừa cập nhật"
-                    latest.isStale -> "Cập nhật $minutesAgo phút trước (dữ liệu cũ)"
-                    else -> "Cập nhật $minutesAgo phút trước"
-                }
-                binding.tvReportTime.setTextColor(
-                    if (latest.isStale) Color.parseColor("#D97706") else Color.parseColor("#64748B")
-                )
-            } else {
-                binding.layoutLatestReport.visibility = View.GONE
-                binding.tvNoReportHint.visibility = View.VISIBLE
+                binding.tvReportTime.text = if (minutesAgo == 0) "Vừa cập nhật"
+                    else "Cập nhật $minutesAgo phút trước"
             }
 
             binding.root.setOnClickListener {

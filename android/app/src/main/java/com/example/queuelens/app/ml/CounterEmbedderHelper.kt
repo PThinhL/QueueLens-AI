@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.os.SystemClock
 import android.util.Log
+import com.example.queuelens.app.BuildConfig
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
 import java.io.FileInputStream
@@ -56,13 +57,12 @@ class CounterEmbedderHelper(
             val input = counterRgbInput(readPixels(bitmap, rotationDegrees))
             val output = Array(1) { FloatArray(EMBEDDING_SIZE) }
             model.run(input, output)
-            normalizeCounterEmbedding(output[0])?.also { embedding ->
-                val norm = sqrt(embedding.sumOf { it.toDouble() * it })
+            normalizeCounterEmbedding(output[0]).also { embedding ->
                 val elapsedMs = SystemClock.elapsedRealtime() - startedAt
-                Log.d(TAG, "MobileNetV3-Small: dimensions=${embedding.size}, L2=$norm, elapsedMs=$elapsedMs")
+                if (BuildConfig.DEBUG) Log.d(TAG, "MobileNetV3-Small: dimensions=${embedding?.size}, elapsedMs=$elapsedMs")
             }
         } catch (error: Exception) {
-            Log.w(TAG, "Không thể tạo embedding MobileNetV3-Small", error)
+            if (BuildConfig.DEBUG) Log.w(TAG, "MobileNetV3-Small failed")
             null
         }
     }

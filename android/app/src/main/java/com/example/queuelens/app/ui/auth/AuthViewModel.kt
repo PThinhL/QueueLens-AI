@@ -12,10 +12,12 @@ import com.example.queuelens.app.data.remote.RetrofitClient
 import com.example.queuelens.app.data.repository.AuthRepository
 import com.example.queuelens.app.data.repository.SocialSignInError
 import com.example.queuelens.app.data.repository.SocialSignInProvider
+import com.example.queuelens.app.data.repository.logFacebookAuth
 import com.example.queuelens.app.utils.SessionManager
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FacebookAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.CancellationException
@@ -59,27 +61,38 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             val result = try {
                 val firebaseAuth = FirebaseAuth.getInstance()
                 val firebaseIdToken = try {
-                    val user = firebaseAuth.signInWithCredential(createCredential()).await().user
+                    val credential = createCredential()
+                    logFacebookAuth(provider) { "Firebase signInWithCredential attempted" }
+                    val user = firebaseAuth.signInWithCredential(credential).await().user
+                    logFacebookAuth(provider) {
+                        if (user != null) "Firebase sign-in success" else "Firebase sign-in returned no user"
+                    }
                     user?.getIdToken(false)?.await()?.token
                 } finally {
                     // Firebase authenticates the exchange. QueueLens owns the app session.
                     firebaseAuth.signOut()
                 }
                 if (firebaseIdToken.isNullOrBlank()) {
+                    logFacebookAuth(provider) { "Firebase ID token unavailable" }
                     Result.failure(SocialSignInError(provider.invalidMessage))
                 } else {
                     authRepository.exchangeFirebaseIdToken(firebaseIdToken, provider)
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: FirebaseAuthUserCollisionException) {
+            } catch (error: FirebaseAuthUserCollisionException) {
+                logFacebookAuth(provider) { "Firebase type=${error.javaClass.simpleName} code=${error.errorCode}" }
                 val message = if (provider == SocialSignInProvider.FACEBOOK) {
                     R.string.google_sign_in_email_conflict
                 } else {
                     provider.failedMessage
                 }
                 Result.failure(SocialSignInError(message))
-            } catch (_: Exception) {
+            } catch (error: FirebaseAuthException) {
+                logFacebookAuth(provider) { "Firebase type=${error.javaClass.simpleName} code=${error.errorCode}" }
+                Result.failure(SocialSignInError(provider.failedMessage))
+            } catch (error: Exception) {
+                logFacebookAuth(provider) { "Social sign-in failed type=${error.javaClass.simpleName}" }
                 Result.failure(SocialSignInError(provider.failedMessage))
             } finally {
                 _isLoading.value = false

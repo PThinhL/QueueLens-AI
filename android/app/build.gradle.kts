@@ -42,6 +42,13 @@ android {
         resValue("string", "fb_login_protocol_scheme", if (facebookLoginConfigured) "fb$facebookAppId" else "")
     }
 
+    buildTypes {
+        getByName("debug") {
+            // The emulator's HTTPS test server runs with DB_NAME=queuelens_scan_test.
+            buildConfigField("String", "QUEUELENS_API_BASE_URL", "\"https://10.0.2.2:3443/api/\"")
+        }
+    }
+
     buildFeatures {
         buildConfig = true
         resValues = true
@@ -67,6 +74,7 @@ dependencies {
     implementation(libs.google.identity.googleid)
 
     implementation(libs.androidx.activity.ktx)
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
