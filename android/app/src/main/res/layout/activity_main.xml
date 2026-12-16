@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC">
+    android:background="@color/canvas">
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/fragmentContainer"
@@ -18,7 +18,7 @@
         android:id="@+id/dividerBottomNav"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:background="#E2E8F0"
+        android:background="@color/divider"
         app:layout_constraintBottom_toTopOf="@id/bottomNavigation"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -27,9 +27,10 @@
         android:id="@+id/bottomNavigation"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
-        app:itemIconTint="#2563EB"
-        app:itemTextColor="#1E293B"
+        android:background="@color/surface"
+        android:elevation="0dp"
+        app:itemIconTint="@color/nav_tint"
+        app:itemTextColor="@color/nav_tint"
         app:labelVisibilityMode="labeled"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

@@ -1,6 +1,9 @@
 package com.example.queuelens.app.ui.main
 
 import android.content.Intent
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.ColorUtils
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
@@ -83,9 +86,20 @@ internal fun AppCompatActivity.configureTabInsets() {
         override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
             if (f.id != R.id.fragmentContainer) return
             val scanner = f is ScannerFragment
+            val nav = findViewById<BottomNavigationView>(R.id.bottomNavigation)
+            val bg = getColor(if (scanner) R.color.roast else R.color.surface)
+            nav.setBackgroundColor(bg)
+            val tint = AppCompatResources.getColorStateList(this@configureTabInsets,
+                if (scanner) R.color.nav_dark else R.color.nav_tint)
+            nav.itemIconTintList = tint
+            nav.itemTextColor = tint
+            nav.itemActiveIndicatorColor = android.content.res.ColorStateList.valueOf(
+                getColor(if (scanner) R.color.scan_tool else R.color.tonal))
+            findViewById<View>(R.id.dividerBottomNav).setBackgroundColor(
+                getColor(if (scanner) R.color.scan_tool else R.color.divider))
             WindowCompat.getInsetsController(window, v).apply {
-                isAppearanceLightStatusBars = !scanner
-                isAppearanceLightNavigationBars = true
+                isAppearanceLightStatusBars = !scanner && ColorUtils.calculateLuminance(getColor(R.color.canvas)) > .5
+                isAppearanceLightNavigationBars = ColorUtils.calculateLuminance(bg) > .5
             }
             // Scanner draws under the bars and applies insets just to its controls.
             if (!scanner) v.applyScreenInsets(aboveBottomBar = true)
