@@ -24,3 +24,5 @@
 **/*.log
 **/*.bak
 **/*.sql.bak
+
+.agents/

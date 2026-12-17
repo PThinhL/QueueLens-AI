@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Patterns
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.example.queuelens.app.ui.setFormContent
 import androidx.core.view.isVisible
 import com.example.queuelens.app.R
 import com.example.queuelens.app.databinding.ActivityForgotPasswordBinding
@@ -16,7 +17,7 @@ class ForgotPasswordActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val binding = ActivityForgotPasswordBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setFormContent(binding.root)
 
         if (savedInstanceState == null) {
             binding.etEmail.setText(intent.getStringExtra(RECOVERY_EMAIL))

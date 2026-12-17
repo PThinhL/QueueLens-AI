@@ -20,4 +20,11 @@ data class FrameDetectionOutput(
     val countedPeople: Int,
     val totalDetectedPeople: Int,
     val inferenceTimeMs: Long
-)
+) {
+    fun inRegion(roi: RectF): FrameDetectionOutput {
+        val updated = detections.map { it.copy(isInsideRoi = roi.includesCenter(it.normalizedBox)) }
+        return copy(detections = updated, countedPeople = updated.count { it.isInsideRoi })
+    }
+}
+
+internal fun RectF.includesCenter(box: RectF) = contains(box.centerX(), box.centerY())

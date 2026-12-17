@@ -1,6 +1,7 @@
 package com.example.queuelens.app.ui.nearby
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -12,7 +13,14 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.queuelens.app.databinding.FragmentNearbyBinding
-import com.google.android.material.snackbar.Snackbar
+import androidx.core.view.isVisible
+import androidx.core.view.children
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
+import com.example.queuelens.app.BuildConfig
+import com.example.queuelens.app.R
+import com.example.queuelens.app.ui.insights.InsightsActivity
 
 class NearbyFragment : Fragment() {
 
@@ -51,6 +59,7 @@ class NearbyFragment : Fragment() {
 
         setupRecyclerView()
         setupListeners()
+        if (savedInstanceState?.getBoolean("search") == true) binding.btnSearch.performClick()
         observeViewModel()
         checkPermissionAndLoad()
     }
@@ -59,7 +68,8 @@ class NearbyFragment : Fragment() {
         adapter = NearbyLocationAdapter { selectedItem ->
             val sheet = LocationHistoryBottomSheet.newInstance(
                 locationId = selectedItem.id,
-                locationName = selectedItem.name
+                locationName = selectedItem.name,
+                freshness = selectedItem.latestReport.freshnessLabel()
             )
             sheet.show(childFragmentManager, LocationHistoryBottomSheet.TAG)
         }
@@ -70,7 +80,48 @@ class NearbyFragment : Fragment() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Recheck server freshness when returning from the background.
+        if (hasLocationPermission() && !viewModel.nearbyLocations.value.isNullOrEmpty()) {
+            viewModel.loadNearbyLocations()
+        }
+    }
+
     private fun setupListeners() {
+        // The activity and its scenarios exist only in the debug source set.
+        if (BuildConfig.DEBUG) {
+            binding.btnDemo.isVisible = true
+            binding.btnDemo.setOnClickListener {
+                val demoClass = "${BuildConfig.APPLICATION_ID}.ui.nearby.NearbyDemoActivity"
+                startActivity(Intent().setClassName(requireContext(), demoClass))
+            }
+        }
+        binding.btnInsights.setOnClickListener {
+            startActivity(Intent(requireContext(), InsightsActivity::class.java))
+        }
+        binding.btnSearch.setOnClickListener {
+            val opening = !binding.searchBox.isVisible
+            binding.searchBox.isVisible = opening
+            binding.nearbyHeading.isVisible = !opening
+            binding.btnSearch.setImageResource(if (opening) R.drawable.ic_close else R.drawable.ic_search)
+            binding.btnSearch.contentDescription = if (opening) "Đóng tìm kiếm" else "Tìm quầy"
+            val keyboard = WindowCompat.getInsetsController(requireActivity().window, binding.etSearch)
+            if (opening) {
+                binding.etSearch.requestFocus()
+                keyboard.show(WindowInsetsCompat.Type.ime())
+            } else {
+                binding.etSearch.text?.clear()
+                keyboard.hide(WindowInsetsCompat.Type.ime())
+            }
+        }
+        binding.etSearch.doAfterTextChanged { renderNearby() }
+        binding.swipeRefreshNearby.setColorSchemeResources(R.color.primary)
+        binding.swipeRefreshNearby.setProgressBackgroundColorSchemeResource(R.color.surface)
+        binding.btnRetryNearby.setOnClickListener { checkPermissionAndLoad() }
+        binding.swipeRefreshNearby.setOnChildScrollUpCallback { _, _ ->
+            binding.rvNearbyLocations.canScrollVertically(-1)
+        }
         binding.swipeRefreshNearby.setOnRefreshListener {
             checkPermissionAndLoad()
         }
@@ -94,22 +145,37 @@ class NearbyFragment : Fragment() {
     }
 
     private fun observeViewModel() {
-        viewModel.isLoading.observe(viewLifecycleOwner) { loading ->
-            binding.swipeRefreshNearby.isRefreshing = loading
-        }
+        viewModel.isLoading.observe(viewLifecycleOwner) { renderNearby() }
+        viewModel.nearbyLocations.observe(viewLifecycleOwner) { renderNearby() }
+        viewModel.errorMessage.observe(viewLifecycleOwner) { renderNearby() }
+    }
 
-        viewModel.nearbyLocations.observe(viewLifecycleOwner) { locations ->
-            adapter.submitList(locations)
-            val isEmpty = locations.isEmpty() && viewModel.isLoading.value != true
-            binding.tvEmptyNearby.visibility =
-                if (isEmpty && hasLocationPermission()) View.VISIBLE else View.GONE
-            binding.tvLocationCountHeader.text = "Tìm thấy ${locations.size} điểm hàng chờ"
+    private fun renderNearby() = with(binding) {
+        val permitted = hasLocationPermission()
+        val loading = viewModel.isLoading.value == true
+        val failed = viewModel.errorMessage.value != null
+        val query = etSearch.text.toString().trim()
+        val matches = viewModel.nearbyLocations.value.orEmpty().filter {
+            it.name.contains(query, ignoreCase = true) || it.categoryName.orEmpty().contains(query, ignoreCase = true)
         }
-
-        viewModel.errorMessage.observe(viewLifecycleOwner) { message ->
-            message ?: return@observe
-            viewModel.clearError()
-            Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+        adapter.submitList(matches)
+        val count = matches.size
+        chipGroupRadius.children.forEach { it.isEnabled = permitted && !loading }
+        layoutPermissionRequired.isVisible = !permitted
+        swipeRefreshNearby.isVisible = permitted
+        swipeRefreshNearby.isRefreshing = permitted && loading
+        rvNearbyLocations.isVisible = !loading && !failed && count > 0
+        nearbyState.isVisible = !loading && (failed || count == 0)
+        btnRetryNearby.isVisible = failed
+        tvEmptyNearby.isVisible = true
+        tvEmptyNearby.text = if (failed) "Kiểm tra kết nối mạng và vị trí rồi thử lại."
+            else if (query.isNotEmpty()) "Không tìm thấy quầy phù hợp."
+            else "Chưa có quầy trong khu vực này. Hãy thử bán kính lớn hơn."
+        tvLocationCountHeader.text = when {
+            !permitted -> "Chưa có quyền truy cập vị trí"
+            loading -> "Đang tìm quầy…"
+            failed -> "Không thể cập nhật danh sách"
+            else -> "$count quầy"
         }
     }
 
@@ -144,6 +210,11 @@ class NearbyFragment : Fragment() {
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         return fine || coarse
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("search", _binding?.searchBox?.isVisible == true)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroyView() {

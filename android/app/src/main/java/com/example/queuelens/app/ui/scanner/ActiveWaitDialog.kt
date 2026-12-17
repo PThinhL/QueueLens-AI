@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.DialogFragment
 import com.example.queuelens.app.databinding.DialogActiveWaitBinding
+import com.example.queuelens.app.ui.insights.duration
 import com.example.queuelens.app.utils.FormatUtils
 
 class ActiveWaitDialog : DialogFragment() {
@@ -59,8 +60,9 @@ class ActiveWaitDialog : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog?.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.widthPixels * 0.9f).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
     }
@@ -69,8 +71,9 @@ class ActiveWaitDialog : DialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.tvWaitLocationName.text = locationName
+        binding.explanation.bindDetails(requireArguments().getString("explanation") ?: "Chưa đủ dữ liệu")
         binding.tvWaitQueueSummary.text =
-            "Hàng chờ lúc quét: $queueCount người • Dự kiến: ${FormatUtils.formatWaitDuration(estimatedWaitSec)}"
+            "Hàng chờ lúc quét: $queueCount người • Dự kiến: ${duration(estimatedWaitSec)}"
 
         updateStopwatchUi()
         timerHandler.postDelayed(tickRunnable, 1000L)
@@ -125,7 +128,8 @@ class ActiveWaitDialog : DialogFragment() {
             reportId: Int,
             locationName: String,
             queueCount: Int,
-            estimatedWaitSec: Int
+            estimatedWaitSec: Int,
+            explanation: String? = null
         ): ActiveWaitDialog {
             return ActiveWaitDialog().apply {
                 arguments = Bundle().apply {
@@ -133,6 +137,7 @@ class ActiveWaitDialog : DialogFragment() {
                     putString(ARG_LOCATION_NAME, locationName)
                     putInt(ARG_QUEUE_COUNT, queueCount)
                     putInt(ARG_ESTIMATED_WAIT_SEC, estimatedWaitSec)
+                    putString("explanation", explanation)
                 }
             }
         }

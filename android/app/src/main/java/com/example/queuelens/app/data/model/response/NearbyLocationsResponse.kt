@@ -74,7 +74,7 @@ data class LatestReportDto(
     val minutesAgo: Int? = null,
 
     @SerializedName("is_stale")
-    val isStale: Boolean = false
+    val isStale: Boolean? = null
 )
 
 data class LocationHistoryData(

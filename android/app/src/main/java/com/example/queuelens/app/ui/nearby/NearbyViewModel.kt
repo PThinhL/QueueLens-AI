@@ -48,12 +48,13 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         if (_isLoading.value == true) return
         _isLoading.value = true
+        _errorMessage.value = null
 
         viewModelScope.launch {
             val gpsResult = locationHelper.getCurrentLocation()
             val coords = gpsResult.getOrElse { error ->
-                _isLoading.value = false
                 _errorMessage.value = error.message ?: "Không thể lấy tọa độ GPS hiện tại"
+                _isLoading.value = false
                 return@launch
             }
 
@@ -63,12 +64,12 @@ class NearbyViewModel(application: Application) : AndroidViewModel(application) 
                 radiusKm = radiusKm
             )
 
-            _isLoading.value = false
             apiResult.onSuccess { data ->
                 _nearbyLocations.value = data.locations
             }.onFailure { error ->
                 _errorMessage.value = error.message ?: "Không thể tải danh sách quầy lân cận"
             }
+            _isLoading.value = false
         }
     }
 

@@ -6,6 +6,7 @@ import android.graphics.Matrix
 import android.graphics.RectF
 import android.os.SystemClock
 import android.util.Log
+import com.example.queuelens.app.BuildConfig
 import com.example.queuelens.app.utils.Constants
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
@@ -127,16 +128,17 @@ class PeopleDetectorHelper(
             val gridH = ceil(imgHeight.toDouble() / stride).toInt()
             val gridW = ceil(imgWidth.toDouble() / stride).toInt()
 
+            // Fixed anchors in the asset cover the full grid. The last level is
+            // 4 x 4 at 448 px, so its effective stride is 112, not 128.
             for (y in 0 until gridH) {
-                val ay = ((y + 0.5f) * stride) / imgHeight.toFloat()
+                val ay = (y + 0.5f) / gridH
                 for (x in 0 until gridW) {
-                    val ax = ((x + 0.5f) * stride) / imgWidth.toFloat()
+                    val ax = (x + 0.5f) / gridW
                     for (scale in scales) {
-                        val baseSize = anchorScale * stride * scale
                         for (ar in aspectRatios) {
                             val sqrtAr = sqrt(ar)
-                            val ah = (baseSize / sqrtAr) / imgHeight.toFloat()
-                            val aw = (baseSize * sqrtAr) / imgWidth.toFloat()
+                            val ah = anchorScale * scale / (gridH * sqrtAr)
+                            val aw = anchorScale * scale * sqrtAr / gridW
 
                             result[offset] = ay
                             result[offset + 1] = ax
@@ -213,7 +215,10 @@ class PeopleDetectorHelper(
 
         val detections = parseRawEfficientDetOutputs(tflite, outputBuffers, roiNormalized)
         val inferenceTimeMs = SystemClock.uptimeMillis() - startTime
-        recordBenchmarkLatency(inferenceTimeMs)
+        if (BuildConfig.DEBUG) {
+            recordBenchmarkLatency(inferenceTimeMs)
+            Log.d(TAG, "EfficientDet elapsedMs=$inferenceTimeMs results=${detections.size}")
+        }
 
         val countedPeople = detections.count { it.isInsideRoi }
 
@@ -283,7 +288,7 @@ class PeopleDetectorHelper(
         }
     }
 
-    private data class RawCandidate(
+    internal data class RawCandidate(
         val box: RectF,
         val score: Float
     )
@@ -309,9 +314,7 @@ class PeopleDetectorHelper(
             }
         }
 
-        if (classesTensorIdx == -1 || boxesTensorIdx == -1 || numAnchors <= 0) {
-            return emptyList()
-        }
+        check(classesTensorIdx >= 0 && boxesTensorIdx >= 0 && numAnchors > 0)
 
         // Chỉ trích xuất kênh 0 ("person") từ buffer điểm số thay vì giải mã toàn bộ 3,38 triệu phần tử
         val personScores = readPersonChannelOnly(
@@ -322,55 +325,24 @@ class PeopleDetectorHelper(
             numClasses = numClasses
         )
 
-        val scoresTensor = tflite.getOutputTensor(classesTensorIdx)
-        val isRawLogits = scoresTensor.dataType() == DataType.FLOAT32 &&
-                personScores.take(200).any { it < -0.01f || it > 1.01f }
-
-        val boxesBuf = outputBuffers[boxesTensorIdx]!!.apply { rewind() }
-        val boxesFloatBuf = boxesBuf.asFloatBuffer()
-        val hasPrecomputedAnchors = anchors.size == numAnchors * 4
+        // EffDet-L2-INT8 has a logistic score head (person = channel 0).
+        // DETECTOR_METADATA specifies sigmoid_score=false and four unit scales.
+        check(tflite.getOutputTensor(classesTensorIdx).shape()[1] == numAnchors)
+        check(numClasses == 90 && anchors.size == numAnchors * 4)
+        check(tflite.getOutputTensor(boxesTensorIdx).dataType() == DataType.FLOAT32)
+        val boxes = outputBuffers.getValue(boxesTensorIdx).apply { rewind() }.asFloatBuffer()
 
         val candidates = ArrayList<RawCandidate>(32)
         var bestScoreDebug = 0f
 
         for (a in 0 until numAnchors) {
-            val rawVal = personScores[a]
-            val score = if (isRawLogits) sigmoid(rawVal) else rawVal
+            val score = personScores[a]
             if (score > bestScoreDebug) bestScoreDebug = score
-            if (score < scoreThreshold) continue
+            if (!acceptPersonScore(score, scoreThreshold)) continue
 
-            val bIdx = a * 4
-            val v0 = boxesFloatBuf.get(bIdx)
-            val v1 = boxesFloatBuf.get(bIdx + 1)
-            val v2 = boxesFloatBuf.get(bIdx + 2)
-            val v3 = boxesFloatBuf.get(bIdx + 3)
-
-            val box = if (hasPrecomputedAnchors) {
-                val ay = anchors[bIdx]
-                val ax = anchors[bIdx + 1]
-                val ah = anchors[bIdx + 2]
-                val aw = anchors[bIdx + 3]
-
-                val yCenter = (v0 / 10.0f) * ah + ay
-                val xCenter = (v1 / 10.0f) * aw + ax
-                val h = exp((v2 / 5.0f).coerceIn(-10f, 10f)) * ah
-                val w = exp((v3 / 5.0f).coerceIn(-10f, 10f)) * aw
-
-                RectF(
-                    (xCenter - 0.5f * w).coerceIn(0f, 1f),
-                    (yCenter - 0.5f * h).coerceIn(0f, 1f),
-                    (xCenter + 0.5f * w).coerceIn(0f, 1f),
-                    (yCenter + 0.5f * h).coerceIn(0f, 1f)
-                )
-            } else {
-                RectF(
-                    v1.coerceIn(0f, 1f),
-                    v0.coerceIn(0f, 1f),
-                    v3.coerceIn(0f, 1f),
-                    v2.coerceIn(0f, 1f)
-                )
-            }
-
+            val i = a * 4
+            val box = decodePersonBox(anchors, i, boxes.get(i), boxes.get(i + 1), boxes.get(i + 2), boxes.get(i + 3))
+            if (!box.width().isFinite() || !box.height().isFinite()) continue
             val w = box.width()
             val h = box.height()
             // Loại bỏ nhiễu quá nhỏ hoặc hộp bao trùm toàn bộ khung hình (màn hình/tường)
@@ -380,7 +352,7 @@ class PeopleDetectorHelper(
             candidates.add(RawCandidate(box = box, score = score))
         }
 
-        if (frameCounter % 20 == 1) {
+        if (BuildConfig.DEBUG && frameCounter % 20 == 1) {
             Log.d(
                 TAG,
                 String.format(
@@ -397,7 +369,7 @@ class PeopleDetectorHelper(
         val nmsPassed = applyNms(candidates, iouThreshold = 0.40f, limit = maxResults)
 
         return nmsPassed.map { item ->
-            val isInsideRoi = roiNormalized.contains(item.box.centerX(), item.box.centerY())
+            val isInsideRoi = roiNormalized.includesCenter(item.box)
             DetectionResult(
                 normalizedBox = item.box,
                 score = item.score,
@@ -441,7 +413,7 @@ class PeopleDetectorHelper(
         }
     }
 
-    private fun applyNms(
+    internal fun applyNms(
         candidates: List<RawCandidate>,
         iouThreshold: Float,
         limit: Int
@@ -463,7 +435,38 @@ class PeopleDetectorHelper(
                 selected.add(candidate)
             }
         }
-        return selected
+        // A wide hypothesis spanning parts of two people can have low IoU with
+        // either individual. Only remove it if BOTH stronger boxes survive NMS.
+        val people = ArrayList<RawCandidate>(selected.size)
+        for (candidate in selected) {
+            if (!spansTwoPeople(candidate, people)) people.add(candidate)
+        }
+        return people
+    }
+
+    private fun spansTwoPeople(candidate: RawCandidate, kept: List<RawCandidate>): Boolean {
+        val box = candidate.box
+        if (box.width() >= box.height()) return false
+        var left: RectF? = null
+        var right: RectF? = null
+        for (other in kept) {
+            val person = other.box
+            if (other.score <= candidate.score || person.width() >= box.width()) continue
+            // A bridge can stop just short of either centre. Require substantial
+            // horizontal support on both sides and nearly the same vertical extent.
+            val width = min(box.right, person.right) - max(box.left, person.left)
+            if (width < .4f * person.width()) continue
+            val overlap = min(box.bottom, person.bottom) - max(box.top, person.top)
+            if (overlap < .75f * max(box.height(), person.height())) continue
+            if (person.centerX() < box.centerX()) {
+                if (left == null || person.right < left.right) left = person
+            } else {
+                if (right == null || person.left > right.left) right = person
+            }
+        }
+        // Strongly overlapping neighbours could be a genuine occluded group.
+        return left != null && right != null &&
+            left.right - right.left <= .2f * min(left.width(), right.width())
     }
 
     private fun computeIoU(a: RectF, b: RectF): Float {
@@ -483,14 +486,6 @@ class PeopleDetectorHelper(
         return if (unionArea > 0f) interArea / unionArea else 0f
     }
 
-    private fun sigmoid(x: Float): Float {
-        return when {
-            x >= 15f -> 1.0f
-            x <= -15f -> 0.0f
-            else -> 1.0f / (1.0f + exp(-x))
-        }
-    }
-
     @Synchronized
     fun close() {
         interpreter?.close()
@@ -500,4 +495,22 @@ class PeopleDetectorHelper(
     companion object {
         private const val TAG = "QueueLensML"
     }
+}
+
+internal fun acceptPersonScore(score: Float, threshold: Float) = score >= threshold && score <= 1f
+
+// Raw offsets are Y, X, log(height), log(width). Clip only after decoding.
+internal fun decodePersonBox(
+    anchors: FloatArray, i: Int, dy: Float, dx: Float, dh: Float, dw: Float
+): RectF {
+    val ah = anchors[i + 2]
+    val aw = anchors[i + 3]
+    val y = anchors[i] + dy * ah
+    val x = anchors[i + 1] + dx * aw
+    val halfH = exp(dh) * ah / 2f
+    val halfW = exp(dw) * aw / 2f
+    return RectF(
+        (x - halfW).coerceIn(0f, 1f), (y - halfH).coerceIn(0f, 1f),
+        (x + halfW).coerceIn(0f, 1f), (y + halfH).coerceIn(0f, 1f)
+    )
 }

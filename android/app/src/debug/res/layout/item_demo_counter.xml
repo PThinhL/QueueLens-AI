@@ -1,0 +1,46 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/InsightCard"
+    android:padding="12dp"
+    android:layout_marginTop="9dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <TextView
+            style="@style/TypeHeading"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:id="@+id/counterName" />
+        <TextView
+            android:id="@+id/simulation"
+            style="@style/InsightValue" />
+    </LinearLayout>
+    <TextView
+        style="@style/TypeSupporting"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:id="@+id/ahead" />
+    <TextView
+        style="@style/TypeHeading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:id="@+id/waitTime"
+        android:textColor="@color/primary"
+        android:textSize="22sp" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/waitBar"
+        android:saveEnabled="false"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:importantForAccessibility="no"
+        app:indicatorColor="@color/primary"
+        app:trackColor="@color/tonal"
+        app:trackCornerRadius="4dp"
+        app:trackThickness="8dp"
+        app:trackStopIndicatorSize="0dp" />
+</LinearLayout>

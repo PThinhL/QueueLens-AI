@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.example.queuelens.app.ui.setFormContent
 import com.example.queuelens.app.databinding.ActivityRegisterBinding
 import com.example.queuelens.app.ui.main.MainActivity
 import com.google.android.material.snackbar.Snackbar
@@ -18,7 +19,7 @@ class RegisterActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityRegisterBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setFormContent(binding.root)
 
         setupListeners()
         observeViewModel()

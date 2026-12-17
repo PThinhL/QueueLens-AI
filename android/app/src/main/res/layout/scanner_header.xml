@@ -1,0 +1,118 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:overScrollMode="ifContentScrolls"
+    android:background="@color/roast">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/roast"
+        android:orientation="vertical"
+        android:paddingTop="8dp"
+        android:paddingBottom="@dimen/scanner_row_gap"
+        android:paddingHorizontal="@dimen/gap">
+        <LinearLayout
+            android:id="@+id/sourceBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCamera"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:textStyle="bold"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="match_parent"
+                android:text="Camera trực tiếp"
+                style="@style/ScanTool"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconTint="@color/roast" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGallery"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:textStyle="bold"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:layout_height="match_parent"
+                android:text="Phân tích ảnh"
+                style="@style/ScanTool"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconTint="@color/roast" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/topControlsBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="@dimen/scanner_row_gap">
+            <TextView
+                android:id="@+id/tvInferenceStats"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="7dp"
+                android:text="Trong vùng: 0 / Tổng: 0"
+                android:textColor="@color/oat"
+                android:textSize="13sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCycleThreshold"
+                style="@style/ScanTool"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="0dp"
+                android:text="Ngưỡng: 0.15"
+                android:textAllCaps="false"
+                android:paddingHorizontal="8dp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/secondControlsBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/scanner_row_gap"
+            android:layout_gravity="end"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPickAnother"
+                style="@style/ScanTool"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="Đổi ảnh"
+                android:visibility="gone"
+                android:layout_weight="1" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleScanMode"
+                style="@style/ScanTool"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:text="Toàn khung"
+                android:textAllCaps="false"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetRoi"
+                style="@style/ScanTool"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="0dp"
+                android:text="Đặt lại"
+                android:textAllCaps="false"
+                android:layout_weight="1" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

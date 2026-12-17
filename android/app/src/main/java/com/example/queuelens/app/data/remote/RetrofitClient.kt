@@ -32,7 +32,12 @@ object RetrofitClient {
         val okHttpClient = OkHttpClient.Builder()
             .followSslRedirects(false)
             .addInterceptor(AuthInterceptor(sessionManager))
-            .addInterceptor(loggingInterceptor)
+            .addInterceptor { chain ->
+                // BASIC includes the query string. Keep nearby GPS coordinates out of logs.
+                if (chain.request().url.encodedPath.endsWith("/locations/nearby")) {
+                    chain.proceed(chain.request())
+                } else loggingInterceptor.intercept(chain)
+            }
             .addNetworkInterceptor { chain ->
                 val request = chain.request()
                 // Keep the exchange on its configured origin, including when a proxy redirects.

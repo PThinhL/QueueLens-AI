@@ -1,0 +1,12 @@
+<resources>
+    <color name="canvas">@color/roast</color>
+    <color name="surface">@color/ink</color>
+    <color name="primary">@color/cream</color>
+    <color name="on_primary">@color/roast</color>
+    <color name="content">@color/cream</color>
+    <color name="secondary_text">@color/oat</color>
+    <color name="divider">#51433B</color>
+    <color name="tonal">#40332C</color>
+    <color name="outline">#BAA99B</color>
+    <color name="error">#FFB4AB</color>
+</resources>

@@ -1,124 +1,95 @@
-<?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="1dp"
-    app:strokeColor="#E2E8F0"
-    app:strokeWidth="1dp">
-
+    android:orientation="vertical"
+    style="@style/Panel"
+    android:layout_marginBottom="16dp"
+    android:focusable="true"
+    android:clickable="true"
+    android:foreground="?attr/selectableItemBackground">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/tvLocationName"
+        style="@style/TypeHeading"
+        android:drawableEnd="@drawable/ic_next"
+        android:drawablePadding="8dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/tvCategoryAndDistance"
+        style="@style/TypeSupporting"
+        android:layout_marginTop="4dp" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
-
-        <LinearLayout
+        android:id="@+id/layoutLatestReport"
+        android:layout_marginTop="12dp">
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
+            android:layout_height="wrap_content">
             <TextView
-                android:id="@+id/tvLocationName"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Quầy giao dịch"
-                android:textColor="#0F172A"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
+                android:id="@+id/tvEstimatedWait"
+                style="@style/TypeMetric" />
             <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:id="@+id/tvCrowdBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Vừa phải"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvCategoryAndDistance"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Hành chính • Cách 120 m"
-            android:textColor="#2563EB"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/tvServiceSpeed"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="Tốc độ TB: 45s/người (10 mẫu)"
-            android:textColor="#64748B"
-            android:textSize="12sp" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginVertical="10dp"
-            android:background="#F1F5F9" />
-
-        <LinearLayout
-            android:id="@+id/layoutLatestReport"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
+                style="@style/Badge" />
+            <androidx.constraintlayout.helper.widget.Flow
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvEstimatedWait"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Dự kiến: 6 phút"
-                    android:textColor="#0F172A"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvReportTime"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Cập nhật 4 phút trước"
-                    android:textColor="#64748B"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tvQueueCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="#EFF6FF"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="5 người"
-                android:textColor="#1D4ED8"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:constraint_referenced_ids="tvEstimatedWait,tvCrowdBadge"
+                app:flow_wrapMode="chain"
+                app:flow_horizontalStyle="spread_inside"
+                app:flow_horizontalBias="0"
+                app:flow_horizontalGap="8dp"
+                app:flow_verticalGap="4dp" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
         <TextView
-            android:id="@+id/tvNoReportHint"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Chưa có dữ liệu quét hàng chờ tại điểm này"
-            android:textColor="#94A3B8"
-            android:textSize="13sp"
-            android:visibility="gone" />
-
+            android:id="@+id/tvQueueCount"
+            style="@style/TypeBody"
+            android:layout_marginTop="4dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/tvReportTime"
+            android:textColor="@color/low"
+            style="@style/TypeSupporting" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/tvNoReportHint"
+        style="@style/TypeSupporting"
+        android:drawableStart="@drawable/ic_clock"
+        android:drawablePadding="8dp"
+        android:gravity="center_vertical"
+        android:layout_marginTop="16dp"
+        android:textStyle="bold" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/tvServiceSpeed"
+        style="@style/TypeSupporting"
+        android:layout_marginTop="8dp" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider"
+        android:layout_marginTop="12dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/history_link"
+        style="@style/TypeLink"
+        android:layout_marginTop="12dp" />
+</LinearLayout>

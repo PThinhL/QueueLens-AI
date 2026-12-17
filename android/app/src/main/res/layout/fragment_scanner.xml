@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F172A">
+    android:background="@color/roast">
 
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
@@ -24,245 +24,81 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Hàng 1: Thông số suy luận AI & nút đổi ngưỡng -->
-    <LinearLayout
-        android:id="@+id/topControlsBar"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
-        android:paddingTop="12dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <TextView
-            android:id="@+id/tvInferenceStats"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="#990F172A"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="7dp"
-            android:text="Trong vùng: 0 / Tổng: 0"
-            android:textColor="#F8FAFC"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCycleThreshold"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginStart="8dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="12dp"
-            android:text="Ngưỡng: 0.15"
-            android:textAllCaps="false"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Hàng 2: Chuyển chế độ vùng quét & đặt lại khung ROI -->
-    <LinearLayout
-        android:id="@+id/secondControlsBar"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:layout_marginEnd="14dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/topControlsBar">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnToggleScanMode"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="12dp"
-            android:text="Chế độ: Vùng quét"
-            android:textAllCaps="false"
-            android:textSize="12sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnResetRoi"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginStart="6dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="10dp"
-            android:text="Đặt lại"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            app:strokeColor="#94A3B8" />
-    </LinearLayout>
-
-    <!-- Lớp phủ thông báo nếu chưa cấp quyền Camera -->
-    <LinearLayout
-        android:id="@+id/layoutCameraPermission"
-        android:layout_width="0dp"
+    <View
+        android:id="@+id/statusScrim"
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:background="#E60F172A"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="28dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/bottomControlCard"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:background="@color/roast"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="Cần quyền truy cập Camera để quét hàng chờ"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/safeControls"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGrantCameraPermission"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Cấp quyền Camera"
-            android:textAllCaps="false"
-            app:backgroundTint="#2563EB" />
-    </LinearLayout>
+        <!-- Fit the overlay and its bitmap together, excluding the controls. -->
+        <com.example.queuelens.app.ui.scanner.OverlayView
+            android:id="@+id/galleryOverlay"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintTop_toBottomOf="@id/header"
+            app:layout_constraintBottom_toTopOf="@id/bottomControlCard"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- Bảng điều khiển chốt số người phía dưới -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/bottomControlCard"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_margin="12dp"
-        app:cardBackgroundColor="#F2FFFFFF"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="6dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
+        <!-- Lớp phủ thông báo nếu chưa cấp quyền Camera -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:id="@+id/layoutCameraPermission"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@color/roast"
+            android:gravity="center"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="8dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/bottomControlCard"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/header">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Số người xếp hàng xác nhận"
-                        android:textColor="#0F172A"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvAiRawCount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="AI nhận diện: 0 người"
-                            android:textColor="#64748B"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/tvResetAiCount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:text="• Theo AI"
-                            android:textColor="#2563EB"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:visibility="gone" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnDecrementCount"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:insetLeft="0dp"
-                    android:insetTop="0dp"
-                    android:insetRight="0dp"
-                    android:insetBottom="0dp"
-                    android:padding="0dp"
-                    android:text="-"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvConfirmedCount"
-                    android:layout_width="48dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="0"
-                    android:textColor="#1D4ED8"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnIncrementCount"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:insetLeft="0dp"
-                    android:insetTop="0dp"
-                    android:insetRight="0dp"
-                    android:insetBottom="0dp"
-                    android:padding="0dp"
-                    android:text="+"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <ProgressBar
-                android:id="@+id/progressSubmitting"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:indeterminate="true"
-                android:visibility="gone" />
+                android:gravity="center"
+                android:text="Cần quyền truy cập Camera để quét hàng chờ"
+                android:textColor="@color/cream"
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCaptureEstimate"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="12dp"
-                android:text="Chốt &amp; Dự đoán thời gian chờ"
+                android:id="@+id/btnGrantCameraPermission"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Cấp quyền Camera"
                 android:textAllCaps="false"
-                android:textSize="15sp"
-                app:backgroundTint="#2563EB"
-                app:cornerRadius="12dp" />
-
+                style="@style/ScanAction" />
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
 
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/scanner_header"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+        <include
+            android:id="@+id/bottomControlCard"
+            layout="@layout/scanner_count_card"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_margin="8dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

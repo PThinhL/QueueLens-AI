@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="scanner_card_vertical">4dp</dimen>
+    <dimen name="scanner_row_gap">0dp</dimen>
+</resources>

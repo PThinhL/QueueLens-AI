@@ -1,96 +1,77 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#FFFFFF"
-    android:orientation="vertical"
-    android:padding="22dp">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Đang theo dõi lượt chờ thực tế"
-        android:textColor="#1D4ED8"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvWaitLocationName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Tên quầy hàng"
-        android:textColor="#0F172A"
-        android:textSize="19sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvWaitQueueSummary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Hàng chờ lúc quét: 5 người • Dự kiến: 6 phút"
-        android:textColor="#64748B"
-        android:textSize="13sp" />
-
-    <TextView
-        android:id="@+id/tvStopwatchValue"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:gravity="center"
-        android:text="00:00"
-        android:textColor="#0F172A"
-        android:textSize="44sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvTimerStatusHint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:gravity="center"
-        android:text="Đang đo thời gian thực tế đến lượt bạn..."
-        android:textColor="#64748B"
-        android:textSize="12sp" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnFinishAndSubmitWait"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:layout_marginTop="22dp"
-        android:text="Đã tới lượt — Gửi thời gian thực tế"
-        android:textAllCaps="false"
-        android:textSize="15sp"
-        app:backgroundTint="#16A34A"
-        app:cornerRadius="12dp" />
-
+    android:background="@drawable/panel">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal">
-
+        android:orientation="vertical"
+        android:padding="24dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Thời gian chờ thực tế"
+            style="@style/TypeLink" />
+        <TextView
+            android:id="@+id/tvWaitLocationName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Tên quầy hàng"
+            style="@style/TypeTitle" />
+        <TextView
+            android:id="@+id/tvWaitQueueSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Hàng chờ lúc quét: 5 người • Dự kiến: 6 phút"
+            style="@style/TypeSupporting" />
+        <include android:id="@+id/explanation" layout="@layout/wait_explanation" />
+        <TextView
+            android:id="@+id/tvStopwatchValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="00:00"
+            style="@style/TypeMetric"
+            android:background="@drawable/soft_panel"
+            android:paddingVertical="16dp" />
+        <TextView
+            android:id="@+id/tvTimerStatusHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Đang đo thời gian thực tế đến lượt bạn..."
+            style="@style/TypeSupporting" />
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPauseResumeTimer"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_weight="1"
-            android:text="Tạm dừng"
-            android:textAllCaps="false" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCancelWaitTimer"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:text="Hủy bỏ"
-            android:textAllCaps="false"
-            android:textColor="#DC2626" />
+            android:id="@+id/btnFinishAndSubmitWait"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
+            android:layout_marginTop="22dp"
+            android:text="Đến lượt tôi · Gửi thời gian"
+            style="@style/Action" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPauseResumeTimer"
+                style="@style/Outline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="Tạm dừng" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancelWaitTimer"
+                style="@style/Quiet"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="Hủy bỏ" />
+        </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
+</ScrollView>

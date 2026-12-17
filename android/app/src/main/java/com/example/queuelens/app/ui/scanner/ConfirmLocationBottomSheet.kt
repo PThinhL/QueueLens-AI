@@ -10,11 +10,13 @@ import com.example.queuelens.app.data.model.request.ConfirmOverrideRequest
 import com.example.queuelens.app.data.model.response.CandidateLocationDto
 import com.example.queuelens.app.data.model.response.ResolveEstimateData
 import com.example.queuelens.app.databinding.BottomSheetConfirmLocationBinding
+import com.example.queuelens.app.ui.insights.duration
 import com.example.queuelens.app.utils.Constants
 import com.example.queuelens.app.utils.FormatUtils
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.gson.Gson
-import kotlin.math.roundToInt
 
 class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
 
@@ -23,6 +25,11 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
 
     private var estimateData: ResolveEstimateData? = null
     private var selectedCandidateId: Int? = null
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? BottomSheetDialog)?.behavior?.state = BottomSheetBehavior.STATE_EXPANDED
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,25 +63,26 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
 
     private fun bindEstimateSummary(data: ResolveEstimateData) {
         binding.tvLocationName.text = data.location.name
+        binding.explanation.bindDetails(data.explanation())
         val categoryLabel = data.location.categoryName ?: "Điểm giao dịch"
-        val avgSec = data.location.avgServiceSec.roundToInt()
-        binding.tvLocationMeta.text = "$categoryLabel • Trung bình ${avgSec}s/người (${data.location.sampleCount} mẫu)"
+        val avgSec = data.location.avgServiceSec.takeIf { it.isFinite() && it > 0 }?.let(::serviceLabel)
+        binding.tvLocationMeta.text = if (data.location.sampleCount > 0 && avgSec != null)
+            "$categoryLabel · $avgSec giây/người (${data.location.sampleCount} mẫu)" else categoryLabel
 
         binding.tvMatchBadge.text = when {
             data.location.isNewLocation && data.matching?.matchMode == "COLD_START_DIRECT" ->
                 "Điểm mới tạo tự động"
             data.location.isNewLocation -> "Quầy mới đã tạo"
-            data.matching?.matchMode == "GPS_AND_EMBEDDING" -> "Quầy gợi ý theo GPS và hình ảnh"
+            data.matching?.matchMode == "GPS_AND_EMBEDDING" -> "Đã khớp quầy qua ảnh và GPS"
             data.matching?.requiresUserConfirmation == true -> "Quầy gợi ý theo GPS"
             else -> "Đã xác nhận quầy"
         }
 
         binding.tvQueueCountValue.text = "${data.estimation.confirmedCount} người"
-        binding.tvEstimatedWaitValue.text = FormatUtils.formatWaitDuration(data.estimation.predictedWaitSec)
+        binding.tvEstimatedWaitValue.text = duration(data.estimation.predictedWaitSec)
 
         val crowdLevel = data.estimation.crowdLevel
-        binding.tvCrowdLevelBadge.text = FormatUtils.getCrowdLevelLabel(crowdLevel)
-        binding.tvCrowdLevelBadge.setTextColor(FormatUtils.getCrowdLevelColor(crowdLevel))
+        FormatUtils.bindCrowdBadge(binding.tvCrowdLevelBadge, crowdLevel)
     }
 
     private fun setupCandidatesSection(data: ResolveEstimateData) {
@@ -100,7 +108,7 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
                 val catStr = candidate.categoryName ?: "Quầy"
                 text = "${candidate.name} ($catStr • cách $distStr)"
                 textSize = 14f
-                setPadding(8, 16, 8, 16)
+                minimumHeight = resources.getDimensionPixelSize(com.example.queuelens.app.R.dimen.touch_target)
             }
             binding.rgCandidates.addView(rb)
 
@@ -130,7 +138,7 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
             val isVisible = binding.layoutOverrideSection.visibility == View.VISIBLE
             binding.layoutOverrideSection.visibility = if (isVisible) View.GONE else View.VISIBLE
             binding.btnToggleOverrideSection.text = if (isVisible) {
-                "Sai quầy? Chọn lại hoặc tạo mới"
+                "Đổi hoặc tạo quầy"
             } else {
                 "Ẩn tùy chọn đổi quầy"
             }

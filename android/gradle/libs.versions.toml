@@ -2,6 +2,7 @@
 agp = "9.3.3"
 googleServices = "4.6.0"
 firebaseBom = "34.19.0"
+facebookLogin = "18.3.0"
 credentials = "1.3.0"
 googleId = "1.1.1"
 coreKtx = "1.19.1"
@@ -16,6 +17,7 @@ constraintlayout = "2.2.2"
 [libraries]
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
+facebook-login = { group = "com.facebook.android", name = "facebook-login", version.ref = "facebookLogin" }
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
 google-identity-googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" }

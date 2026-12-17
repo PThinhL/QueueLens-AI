@@ -39,7 +39,15 @@ data class LocationSummaryDto(
     val sampleCount: Int = 0,
 
     @SerializedName("is_new_location")
-    val isNewLocation: Boolean = false
+    val isNewLocation: Boolean = false,
+
+    @SerializedName("active_counters") val activeCounters: Int? = null,
+    @SerializedName("inheritance_source") val inheritanceSource: ServiceOrigin? = null
+)
+
+data class ServiceOrigin(
+    @SerializedName("type") val type: String?,
+    @SerializedName("source_location_name") val peer: String?
 )
 
 data class EstimationDto(

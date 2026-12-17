@@ -1,0 +1,114 @@
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/demoScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/page"
+        android:paddingBottom="24dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/back"
+                style="@style/Quiet"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Lân cận"
+                app:icon="@drawable/ic_return"
+                android:contentDescription="Quay lại Lân cận" />
+            <TextView
+                style="@style/TypeLink"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Dữ liệu mô phỏng"
+                android:gravity="end" />
+        </LinearLayout>
+        <TextView
+            style="@style/TypeTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Quầy giả định" />
+        <TextView
+            style="@style/TypeSupporting"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:text="Các quầy giả định có cùng tốc độ phục vụ. Đây là mô phỏng, không phải dự đoán AI." />
+        <LinearLayout
+            style="@style/InsightCard">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+                <TextView
+                    style="@style/TypeBody"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Phục vụ mỗi người"
+                    android:layout_marginEnd="8dp" />
+                <TextView
+                    android:id="@+id/serviceLabel"
+                    style="@style/InsightValue" />
+            </LinearLayout>
+            <com.google.android.material.slider.Slider
+                android:id="@+id/service"
+                style="@style/InsightSlider"
+                android:contentDescription="Phục vụ mỗi người"
+                android:valueFrom="15"
+                android:valueTo="180" />
+            <TextView
+                style="@style/TypeSupporting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Chờ đến lượt = số người phía trước × thời gian phục vụ mỗi người." />
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/showComparison"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target"
+                android:text="Hiện quầy có thời gian chờ ngắn nhất"
+                android:textColor="@color/primary"
+                android:textSize="14sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/comparison"
+            style="@style/InsightCard"
+            android:background="@drawable/insight_hero"
+            android:visibility="gone">
+            <TextView
+                style="@style/TypeLink"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/oat"
+                android:text="Chờ ngắn nhất trong mô phỏng" />
+            <TextView
+                android:id="@+id/shortest"
+                style="@style/TypeHeading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="4dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/white" />
+            <TextView
+                style="@style/TypeSupporting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/cream"
+                android:text="Chưa tính thời gian di chuyển." />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/examples"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

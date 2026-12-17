@@ -1,5 +1,32 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="white">#FFFFFF</color>
+    <color name="cream">#FAF7F2</color>
+    <color name="oat">#E8DED4</color>
+    <color name="espresso">#5B3A29</color>
+    <color name="caramel">#A67C52</color>
+    <color name="ink">#2B211B</color>
+    <color name="muted">#6B6259</color>
+    <color name="roast">#211A17</color>
+    <color name="mint">#78DFC1</color>
+    <color name="canvas">@color/cream</color>
+    <color name="surface">@color/white</color>
+    <color name="primary">@color/espresso</color>
+    <color name="on_primary">@color/white</color>
+    <color name="content">@color/ink</color>
+    <color name="secondary_text">@color/muted</color>
+    <color name="divider">@color/oat</color>
+    <color name="tonal">#F2EBE4</color>
+    <color name="outline">#87796D</color>
+    <color name="error">#AA2929</color>
+    <color name="scan_tool">#3B302B</color>
+    <color name="scan_outline">#9F9186</color>
+    <color name="scan_dim">#B9AA9E</color>
+    <color name="low">#166534</color>
+    <color name="low_bg">#DCFCE7</color>
+    <color name="medium">#92400E</color>
+    <color name="medium_bg">#FEF3C7</color>
+    <color name="high">#991B1B</color>
+    <color name="high_bg">#FEE2E2</color>
+    <color name="scan_scrim">#66211A17</color>
 </resources>
