@@ -6,7 +6,6 @@ import android.graphics.Matrix
 import android.graphics.RectF
 import android.os.SystemClock
 import android.util.Log
-import androidx.camera.core.ImageProxy
 import com.example.queuelens.app.utils.Constants
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
@@ -172,19 +171,6 @@ class PeopleDetectorHelper(
                     rewind()
                 }
         }
-    }
-
-    fun detectFromImageProxy(
-        imageProxy: ImageProxy,
-        roiNormalized: RectF
-    ): FrameDetectionOutput {
-        val bitmap = imageProxy.toBitmap()
-        val rotationDegrees = imageProxy.imageInfo.rotationDegrees
-        return detectFromBitmap(
-            bitmap = bitmap,
-            rotationDegrees = rotationDegrees,
-            roiNormalized = roiNormalized
-        )
     }
 
     @Synchronized

@@ -19,5 +19,8 @@ data class ResolveEstimateRequest(
     val detectorModel: String,
 
     @SerializedName("embedding_vector")
-    val embeddingVector: List<Float>? = null
+    val embeddingVector: List<Float>? = null,
+
+    @SerializedName("embedder_version")
+    val embedderVersion: String? = null
 )

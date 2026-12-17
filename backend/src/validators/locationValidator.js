@@ -66,8 +66,12 @@ export const confirmOverrideSchema = Joi.object({
     .optional()
     .default('FNB_DRINK'),
   embedding_vector: Joi.array().items(Joi.number()).min(128).max(2048).allow(null).optional(),
+  embedder_version: Joi.string().trim().max(64).optional(),
+  lat: Joi.number().min(-90).max(90).optional(),
+  lng: Joi.number().min(-180).max(180).optional(),
 })
-  .or('selected_location_id', 'new_location_name')
+  .or('selected_location_id', 'new_location_name', { isPresent: (value) => value != null && value !== '' })
+  .and('lat', 'lng')
   .messages({
     'object.missing': 'Vui lòng chọn một quầy trong danh sách gợi ý hoặc nhập tên quầy mới',
   });

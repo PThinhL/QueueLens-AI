@@ -24,9 +24,6 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
     private var estimateData: ResolveEstimateData? = null
     private var selectedCandidateId: Int? = null
 
-    var onConfirmOverride: ((ConfirmOverrideRequest) -> Unit)? = null
-    var onStartWaitTimer: ((ResolveEstimateData) -> Unit)? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val json = arguments?.getString(ARG_ESTIMATE_JSON)
@@ -122,8 +119,10 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
     private fun setupActionListeners(data: ResolveEstimateData) {
         // Bắt đầu bấm giờ chờ thực tế tại quầy vừa nhận diện
         binding.btnStartWaitTimer.setOnClickListener {
-            dismiss()
-            onStartWaitTimer?.invoke(data)
+            submit(
+                ConfirmOverrideRequest(reportId = data.reportId, selectedLocationId = data.location.id),
+                startWaitTimer = true
+            )
         }
 
         // Mở/đóng khu vực đổi quầy hoặc tạo quầy mới
@@ -145,8 +144,7 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
                 return@setOnClickListener
             }
 
-            dismiss()
-            onConfirmOverride?.invoke(
+            submit(
                 ConfirmOverrideRequest(
                     reportId = data.reportId,
                     selectedLocationId = targetId
@@ -168,8 +166,7 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
                 else -> Constants.CATEGORY_ADMIN_DESK
             }
 
-            dismiss()
-            onConfirmOverride?.invoke(
+            submit(
                 ConfirmOverrideRequest(
                     reportId = data.reportId,
                     newLocationName = newName,
@@ -183,6 +180,22 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    fun setSubmitting(submitting: Boolean) {
+        val currentBinding = _binding ?: return
+        currentBinding.btnStartWaitTimer.isEnabled = !submitting
+        currentBinding.btnSelectCandidate.isEnabled = !submitting
+        currentBinding.btnCreateNewLocation.isEnabled = !submitting
+        currentBinding.btnCloseSheet.isEnabled = !submitting
+        isCancelable = !submitting
+    }
+
+    private fun submit(request: ConfirmOverrideRequest, startWaitTimer: Boolean = false) {
+        parentFragmentManager.setFragmentResult(TAG, Bundle().apply {
+            putString(REQUEST_JSON, Gson().toJson(request))
+            putBoolean(START_WAIT_TIMER, startWaitTimer)
+        })
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -190,6 +203,8 @@ class ConfirmLocationBottomSheet : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "ConfirmLocationBottomSheet"
+        const val REQUEST_JSON = "request_json"
+        const val START_WAIT_TIMER = "start_wait_timer"
         private const val ARG_ESTIMATE_JSON = "arg_estimate_json"
         fun newInstance(data: ResolveEstimateData): ConfirmLocationBottomSheet {
             return ConfirmLocationBottomSheet().apply {

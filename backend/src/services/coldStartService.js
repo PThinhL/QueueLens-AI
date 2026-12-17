@@ -20,8 +20,8 @@ export async function resolveColdStartLocation({
   locationName,
   embeddingVector = null,
   embedderVersion = env.AI_CONFIG.EMBEDDER_VERSION,
-}) {
-  const category = await getCategoryById(suggestedCategory);
+}, db) {
+  const category = await getCategoryById(suggestedCategory, db);
   if (!category) {
     throw new AppError('Nhóm quầy không hợp lệ', 400, 'INVALID_CATEGORY');
   }
@@ -32,7 +32,8 @@ export async function resolveColdStartLocation({
     lat,
     lng,
     maxRadiusKm,
-    MIN_RELIABLE_SAMPLES
+    MIN_RELIABLE_SAMPLES,
+    db
   );
 
   let initialAvgServiceSec = Number(category.default_service_sec);
@@ -72,9 +73,9 @@ export async function resolveColdStartLocation({
     avgServiceSec: initialAvgServiceSec,
     sampleCount: 0,
     createdBy: userId,
-  });
+  }, db);
 
-  const createdLocation = await findLocationById(newLocationId);
+  const createdLocation = await findLocationById(newLocationId, db);
 
   return {
     location: createdLocation,

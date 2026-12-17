@@ -1,7 +1,7 @@
 import { pool } from '../config/db.js';
 
-export async function getCategoryById(categoryId) {
-  const [rows] = await pool.execute(
+export async function getCategoryById(categoryId, db = pool) {
+  const [rows] = await db.execute(
     `SELECT id, name, default_service_sec, low_max, medium_max
      FROM counter_categories
      WHERE id = ?
@@ -20,8 +20,8 @@ export async function getAllCategories() {
   return rows;
 }
 
-export async function findLocationById(locationId) {
-  const [rows] = await pool.execute(
+export async function findLocationById(locationId, db = pool) {
+  const [rows] = await db.execute(
     `SELECT
        l.id,
        l.name,
@@ -90,9 +90,10 @@ export async function findNearestLocationByCategoryKm(
   lat,
   lng,
   maxRadiusKm,
-  minSampleCount = 1
+  minSampleCount = 1,
+  db = pool
 ) {
-  const [rows] = await pool.execute(
+  const [rows] = await db.execute(
     `SELECT * FROM (
        SELECT
          l.id,
@@ -129,12 +130,12 @@ export async function createLocation({
   avgServiceSec,
   sampleCount = 0,
   createdBy = null,
-}) {
+}, db = pool) {
   const serializedVector = Array.isArray(embeddingVector)
     ? JSON.stringify(embeddingVector)
     : null;
 
-  const [result] = await pool.execute(
+  const [result] = await db.execute(
     `INSERT INTO locations (
        name, category_id, lat, lng,
        embedding_vector, embedder_version,
@@ -162,11 +163,12 @@ export async function createLocation({
 export async function updateLocationEmbeddingIfEmpty(
   locationId,
   embeddingVector,
-  embedderVersion
+  embedderVersion,
+  db = pool
 ) {
   if (!Array.isArray(embeddingVector)) return false;
 
-  const [result] = await pool.execute(
+  const [result] = await db.execute(
     `UPDATE locations
      SET embedding_vector = ?, embedder_version = ?
      WHERE id = ? AND embedding_vector IS NULL`,

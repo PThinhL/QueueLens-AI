@@ -1,9 +1,6 @@
 import env from '../config/env.js';
+import { pool } from '../config/db.js';
 import { AppError } from '../utils/AppError.js';
-import {
-  cosineSimilarity,
-  parseEmbeddingVector,
-} from '../utils/mathUtils.js';
 import {
   findLocationById,
   findLocationsWithinRadiusMeters,
@@ -12,12 +9,13 @@ import {
 } from '../repositories/locationRepository.js';
 import {
   createReport,
-  findReportById,
+  lockReportForConfirmation,
   reassignReportLocation,
 } from '../repositories/reportRepository.js';
 import { resolveColdStartLocation } from './coldStartService.js';
 import { checkReportSpamCooldown } from './antiSpamService.js';
 import { calculateWaitEstimate } from './waitEstimator.js';
+import { isUsableCounterEmbedding, rankCounterCandidates } from './counterMatching.js';
 
 //Định danh quầy 2 tầng (GPS 150m -> Cosine Similarity) & tạo lượt dự đoán thời gian chờ:
 //Nếu có quầy trong bán kính 150m: trả về Top 3 quầy lân cận để người dùng xác nhận
@@ -35,65 +33,32 @@ export async function resolveLocationAndEstimate({
   locationName,
 }) {
   const radiusMeters = env.AI_CONFIG.GPS_RADIUS_M;
-  const similarityThreshold = env.AI_CONFIG.SIMILARITY_THRESHOLD;
   const activeEmbedderVersion = embedderVersion || env.AI_CONFIG.EMBEDDER_VERSION;
 
   const candidates = await findLocationsWithinRadiusMeters(lat, lng, radiusMeters);
 
   //Trường hợp 1: Có ít nhất 1 quầy trong bán kính 150m -> Trả Top 3 để user chọn
   if (candidates.length > 0) {
-    const scoredCandidates = candidates.map((item) => {
-      const storedVector = parseEmbeddingVector(item.embedding_vector);
-      const isSameModel =
-        !item.embedder_version || item.embedder_version === activeEmbedderVersion;
-
-      const similarity =
-        embeddingVector && storedVector && isSameModel
-          ? cosineSimilarity(embeddingVector, storedVector)
-          : null;
-
-      return {
-        id: item.id,
-        name: item.name,
-        category_id: item.category_id,
-        category_name: item.category_name,
-        distance_m: Math.round(Number(item.distance_m) * 10) / 10,
-        similarity: similarity !== null ? Math.round(similarity * 10000) / 10000 : null,
-        avg_service_sec: Number(item.avg_service_sec),
-        active_counters: Number(item.active_counters),
-        low_max: Number(item.low_max),
-        medium_max: Number(item.medium_max),
-        sample_count: Number(item.sample_count),
-      };
-    });
-
-    //Ưu tiên quầy có độ tương đồng ảnh cao hơn, nếu chưa có embedding thì xếp theo khoảng cách GPS gần nhất
-    scoredCandidates.sort((a, b) => {
-      if (a.similarity !== null && b.similarity !== null) {
-        if (Math.abs(b.similarity - a.similarity) > 0.02) {
-          return b.similarity - a.similarity;
-        }
-      }
-      return a.distance_m - b.distance_m;
-    });
-
-    const top3Candidates = scoredCandidates.slice(0, 3);
+    const { topCandidates, matchedByImage } = rankCounterCandidates(
+      candidates, embeddingVector, activeEmbedderVersion
+    );
+    const top3Candidates = topCandidates.map((item) => ({
+      id: item.id,
+      name: item.name,
+      category_id: item.category_id,
+      category_name: item.category_name,
+      distance_m: Math.round(Number(item.distance_m) * 10) / 10,
+      similarity: item.similarity !== null ? Math.round(item.similarity * 10000) / 10000 : null,
+      avg_service_sec: Number(item.avg_service_sec),
+      active_counters: Number(item.active_counters),
+      low_max: Number(item.low_max),
+      medium_max: Number(item.medium_max),
+      sample_count: Number(item.sample_count),
+    }));
     const primaryCandidate = top3Candidates[0];
-    const isStrongEmbeddingMatch =
-      primaryCandidate.similarity !== null &&
-      primaryCandidate.similarity >= similarityThreshold;
 
     //Kiểm tra chống spam báo cáo trên quầy được chọn mặc định
     await checkReportSpamCooldown(userId, primaryCandidate.id);
-
-    //Nếu quầy mẫu khởi tạo chưa có vector embedding và client có gửi lên -> bổ sung tự động
-    if (embeddingVector) {
-      await updateLocationEmbeddingIfEmpty(
-        primaryCandidate.id,
-        embeddingVector,
-        activeEmbedderVersion
-      );
-    }
 
     const estimation = calculateWaitEstimate({
       confirmedCount,
@@ -134,7 +99,7 @@ export async function resolveLocationAndEstimate({
         crowd_level: estimation.crowdLevel,
       },
       matching: {
-        match_mode: isStrongEmbeddingMatch ? 'GPS_AND_EMBEDDING' : 'GPS_TOP3_SELECTION',
+        match_mode: matchedByImage ? 'GPS_AND_EMBEDDING' : 'GPS_TOP3_SELECTION',
         requires_user_confirmation: true,
         top_candidates: top3Candidates,
       },
@@ -148,8 +113,6 @@ export async function resolveLocationAndEstimate({
     lng,
     suggestedCategory,
     locationName,
-    embeddingVector,
-    embedderVersion: activeEmbedderVersion,
   });
 
   const { location: createdLocation, inheritanceSource } = coldStartResult;
@@ -201,15 +164,33 @@ export async function resolveLocationAndEstimate({
 }
 
 //Xử lý khi người dùng chọn lại 1 trong Top 3 quầy lân cận hoặc tạo quầy mới tại điểm đang đứng
-export async function confirmOrOverrideLocation({
+export async function confirmOrOverrideLocation(request) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await confirmLocation(request, connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+async function confirmLocation({
   userId,
   reportId,
   selectedLocationId,
   newLocationName,
   categoryId,
   embeddingVector,
-}) {
-  const report = await findReportById(reportId);
+  embedderVersion = env.AI_CONFIG.EMBEDDER_VERSION,
+  lat,
+  lng,
+}, connection) {
+  const report = await lockReportForConfirmation(reportId, connection);
   if (!report) {
     throw new AppError('Không tìm thấy lượt quét cần cập nhật', 404, 'REPORT_NOT_FOUND');
   }
@@ -235,36 +216,35 @@ export async function confirmOrOverrideLocation({
   let inheritanceSource = null;
 
   if (selectedLocationId) {
-    targetLocation = await findLocationById(selectedLocationId);
+    targetLocation = await findLocationById(selectedLocationId, connection);
     if (!targetLocation) {
       throw new AppError('Địa điểm được chọn không tồn tại', 404, 'LOCATION_NOT_FOUND');
     }
 
     if (targetLocation.id !== report.location_id) {
-      await checkReportSpamCooldown(userId, targetLocation.id);
-    }
-
-    if (embeddingVector) {
-      await updateLocationEmbeddingIfEmpty(
-        targetLocation.id,
-        embeddingVector,
-        env.AI_CONFIG.EMBEDDER_VERSION
-      );
+      await checkReportSpamCooldown(userId, targetLocation.id, connection);
     }
   } else {
-    const currentLocation = await findLocationById(report.location_id);
-    const coldStartResult = await resolveColdStartLocation({
-      userId,
-      lat: currentLocation.lat,
-      lng: currentLocation.lng,
-      suggestedCategory: categoryId,
-      locationName: newLocationName,
-      embeddingVector: embeddingVector || null,
-      embedderVersion: env.AI_CONFIG.EMBEDDER_VERSION,
-    });
-
-    targetLocation = coldStartResult.location;
-    inheritanceSource = coldStartResult.inheritanceSource;
+    const currentLocation = await findLocationById(report.location_id, connection);
+    const scanLat = lat ?? Number(currentLocation.lat);
+    const scanLng = lng ?? Number(currentLocation.lng);
+    const alreadyCreated = currentLocation.created_by === userId &&
+      currentLocation.name === newLocationName && currentLocation.category_id === categoryId &&
+      Math.abs(Number(currentLocation.lat) - scanLat) < 0.0000001 &&
+      Math.abs(Number(currentLocation.lng) - scanLng) < 0.0000001;
+    if (alreadyCreated) {
+      targetLocation = currentLocation;
+    } else {
+      const result = await resolveColdStartLocation({
+        userId,
+        lat: scanLat,
+        lng: scanLng,
+        suggestedCategory: categoryId,
+        locationName: newLocationName,
+      }, connection);
+      targetLocation = result.location;
+      inheritanceSource = result.inheritanceSource;
+    }
     isNewLocation = true;
   }
 
@@ -281,7 +261,11 @@ export async function confirmOrOverrideLocation({
     newLocationId: targetLocation.id,
     predictedWaitSec: estimation.predictedWaitSec,
     crowdLevel: estimation.crowdLevel,
-  });
+  }, connection);
+
+  if (isUsableCounterEmbedding(embeddingVector, embedderVersion)) {
+    await updateLocationEmbeddingIfEmpty(targetLocation.id, embeddingVector, embedderVersion, connection);
+  }
 
   return {
     report_id: report.id,

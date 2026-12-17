@@ -3,12 +3,13 @@ import { AppError } from '../utils/AppError.js';
 import { findRecentReportByUserAndLocation } from '../repositories/reportRepository.js';
 
 //Chặn cùng một user_id gửi báo cáo liên tiếp tại cùng một quầy trong khoảng thời gian cooldown (180s)
-export async function checkReportSpamCooldown(userId, locationId) {
+export async function checkReportSpamCooldown(userId, locationId, db) {
   const cooldownSec = env.QUEUE_CONFIG.SPAM_COOLDOWN_SEC;
   const recentReport = await findRecentReportByUserAndLocation(
     userId,
     locationId,
-    cooldownSec
+    cooldownSec,
+    db
   );
 
   if (recentReport) {

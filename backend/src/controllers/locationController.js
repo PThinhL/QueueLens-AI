@@ -54,6 +54,9 @@ export async function confirmOverride(req, res, next) {
       new_location_name: newLocationName,
       category_id: categoryId,
       embedding_vector: embeddingVector,
+      embedder_version: embedderVersion,
+      lat,
+      lng,
     } = req.body;
 
     const result = await confirmOrOverrideLocation({
@@ -63,6 +66,9 @@ export async function confirmOverride(req, res, next) {
       newLocationName,
       categoryId,
       embeddingVector,
+      embedderVersion,
+      lat,
+      lng,
     });
 
     return sendSuccess(res, result, 'Cập nhật thông tin quầy thành công');
