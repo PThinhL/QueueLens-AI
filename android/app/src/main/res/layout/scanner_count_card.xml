@@ -1,198 +1,193 @@
-<?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardBackgroundColor="#F2FFFFFF"
-    app:cardCornerRadius="18dp"
-    app:cardElevation="6dp">
-
-    <LinearLayout
+    android:overScrollMode="ifContentScrolls"
+    android:background="@color/roast">
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:paddingTop="@dimen/scanner_card_vertical"
-        android:paddingBottom="@dimen/scanner_card_vertical">
-
+        app:cardBackgroundColor="@color/roast"
+        app:cardCornerRadius="@dimen/card_radius"
+        app:cardElevation="0dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/scan_tool">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
+            android:orientation="vertical"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:paddingTop="@dimen/scanner_card_vertical"
+            android:paddingBottom="@dimen/scanner_card_vertical">
             <LinearLayout
-                android:id="@+id/countSummary"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="AI phát hiện"
-                    android:textColor="#475569"
-                    android:textStyle="bold" />
-
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
                 <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
+                    android:id="@+id/countSummary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:gravity="center"
-                    android:orientation="horizontal">
-
+                    android:orientation="vertical"
+                    android:foreground="?attr/selectableItemBackground">
                     <TextView
-                        android:id="@+id/tvAiRawCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textColor="#0F172A"
-                        android:textSize="24sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvResetAiCount"
+                        android:text="AI phát hiện"
+                        android:textColor="@color/oat"
+                        android:textStyle="normal" />
+                    <LinearLayout
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="Theo AI"
-                        android:textColor="#1D4ED8"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <View
-                android:layout_width="1dp"
-                android:layout_height="48dp"
-                android:layout_marginHorizontal="6dp"
-                android:background="#CBD5E1" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Đã xác nhận"
-                    android:textColor="#1D4ED8"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnDecrementCount"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:contentDescription="Giảm một người"
-                        android:text="−"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvConfirmedCount"
-                        android:layout_width="48dp"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:text="0"
-                        android:textColor="#1D4ED8"
-                        android:textSize="24sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnIncrementCount"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:contentDescription="Tăng một người"
-                        android:text="+"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
+                        android:orientation="horizontal"
+                        android:minHeight="48dp">
+                        <TextView
+                            android:id="@+id/tvAiRawCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textColor="@color/cream"
+                            android:textSize="24sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvResetAiCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="Theo AI"
+                            android:textColor="@color/cream"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:visibility="gone"
+                            android:gravity="center"
+                            android:background="@drawable/scan_panel"
+                            android:padding="6dp" />
+                    </LinearLayout>
+                </LinearLayout>
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:background="@color/scan_tool" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Đã xác nhận"
+                        android:textColor="@color/oat"
+                        android:textStyle="normal" />
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDecrementCount"
+                            style="@style/ScanStep"
+                            android:layout_width="@dimen/touch_target"
+                            android:layout_height="wrap_content"
+                            android:insetLeft="0dp"
+                            android:insetTop="0dp"
+                            android:insetRight="0dp"
+                            android:insetBottom="0dp"
+                            android:padding="0dp"
+                            android:contentDescription="Giảm một người"
+                            android:text="−"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvConfirmedCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="0"
+                            android:textColor="@color/cream"
+                            android:textSize="28sp"
+                            android:textStyle="bold"
+                            android:minWidth="48dp"
+                            android:accessibilityLiveRegion="polite"
+                            android:paddingHorizontal="4dp" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnIncrementCount"
+                            style="@style/ScanStep"
+                            android:layout_width="@dimen/touch_target"
+                            android:layout_height="wrap_content"
+                            android:insetLeft="0dp"
+                            android:insetTop="0dp"
+                            android:insetRight="0dp"
+                            android:insetBottom="0dp"
+                            android:padding="0dp"
+                            android:contentDescription="Tăng một người"
+                            android:text="+"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/galleryActions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAnalyzeCounter"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
+            <TextView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="48dp"
-                android:minWidth="0dp"
-                android:paddingHorizontal="6dp"
-                android:text="Phân tích quầy"
-                android:textSize="13sp"
-                android:textColor="#1E40AF"
-                app:backgroundTint="#DBEAFE"
-                app:cornerRadius="12dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnReference"
-                android:layout_width="0dp"
+                style="@style/TypeSupporting"
+                android:id="@+id/tvAnalysis"
+                android:textColor="@color/oat"
+                android:visibility="gone"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite" />
+            <LinearLayout
+                android:id="@+id/galleryActions"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1.5"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                android:layout_marginTop="8dp">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnalyzeCounter"
+                    style="@style/ScanTool"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="Phân tích quầy" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReference"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1.25"
+                    android:minHeight="48dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="Ước tính tham khảo"
+                    style="@style/ScanAction"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <ProgressBar
+                android:id="@+id/progressSubmitting"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:indeterminate="true"
+                android:visibility="gone"
+                android:indeterminateTint="@color/cream" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCaptureEstimate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:minHeight="48dp"
-                android:minWidth="0dp"
-                android:paddingHorizontal="6dp"
-                android:text="Xem dự đoán tham khảo"
-                android:textSize="13sp"
-                android:textColor="#FFFFFF"
-                app:backgroundTint="#1D4ED8"
-                app:cornerRadius="12dp" />
+                android:layout_marginTop="8dp"
+                android:text="Gửi báo cáo và xem dự đoán"
+                android:textAllCaps="false"
+                style="@style/ScanAction"
+                android:textStyle="bold" />
         </LinearLayout>
-
-        <ProgressBar
-            android:id="@+id/progressSubmitting"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:indeterminate="true"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCaptureEstimate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_marginTop="6dp"
-            android:text="Chốt &amp; Dự đoán thời gian chờ"
-            android:textAllCaps="false"
-            android:textSize="15sp"
-            app:backgroundTint="#2563EB"
-            app:cornerRadius="12dp" />
-
-    </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+    </com.google.android.material.card.MaterialCardView>
+</ScrollView>

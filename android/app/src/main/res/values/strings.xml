@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">QueueLens AI</string>
+    <string name="history_link"><u>Xem lịch sử</u></string>
+    <string name="create_account_link">Chưa có tài khoản? <u>Đăng ký ngay</u></string>
+    <string name="recover_link"><u>Quên mật khẩu?</u></string>
 </resources>

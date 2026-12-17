@@ -32,6 +32,9 @@
         <item name="textInputStyle">@style/Field</item>
         <item name="bottomSheetStyle">@style/Sheet</item>
         <item name="snackbarStyle">@style/Notice</item>
+        <item name="colorSurfaceContainerHighest">@color/tonal</item>
+        <item name="colorSurfaceContainerLowest">@color/surface</item>
+        <item name="android:colorControlHighlight">@color/tonal</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
     <style name="Theme.QueueLensAI" parent="Base.Theme.QueueLensAI" />

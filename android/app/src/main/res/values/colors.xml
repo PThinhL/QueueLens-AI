@@ -28,4 +28,5 @@
     <color name="medium_bg">#FEF3C7</color>
     <color name="high">#991B1B</color>
     <color name="high_bg">#FEE2E2</color>
+    <color name="scan_scrim">#66211A17</color>
 </resources>

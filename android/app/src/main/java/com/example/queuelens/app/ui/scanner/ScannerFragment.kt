@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
+import com.example.queuelens.app.R
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,6 +24,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.example.queuelens.app.ui.applyScreenInsets
 import androidx.core.view.doOnLayout
+import androidx.core.view.doOnNextLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -30,6 +32,7 @@ import com.example.queuelens.app.data.model.response.ResolveEstimateData
 import com.example.queuelens.app.data.model.response.NearbyLocationItem
 import com.example.queuelens.app.data.model.request.ConfirmOverrideRequest
 import com.example.queuelens.app.databinding.FragmentScannerBinding
+import com.example.queuelens.app.databinding.DialogReferenceBinding
 import com.example.queuelens.app.ml.CounterEmbedderHelper
 import com.example.queuelens.app.ml.FrameDetectionOutput
 import com.example.queuelens.app.ml.PeopleDetectorHelper
@@ -68,6 +71,7 @@ class ScannerFragment : Fragment() {
     private var galleryOutput: FrameDetectionOutput? = null
     private var galleryFull = true
     private var selectedPhoto: Uri? = null
+    internal val hasSelectedPhoto get() = gallery && selectedPhoto != null
     private var referenceJob: Job? = null
     private var photoDialog: AlertDialog? = null
     private var thresholdIndex = 0
@@ -139,12 +143,12 @@ class ScannerFragment : Fragment() {
         }
 
         binding.applyScannerInsets()
-        thresholdIndex = savedInstanceState?.getInt("threshold") ?: 0
+        thresholdIndex = savedInstanceState?.getInt("threshold") ?: thresholdIndex
         applyThreshold()
         setupUiListeners()
         observeViewModel()
         val restoreGallery = savedInstanceState?.getBoolean("gallery") ?: gallery
-        val photo = savedInstanceState?.getString("photo")?.let(Uri::parse)
+        val photo = savedInstanceState?.getString("photo")?.let(Uri::parse) ?: selectedPhoto
         if (restoreGallery && photo != null) analyzePhoto(photo, restoring = gallery)
         else switchSource(restoreGallery)
     }
@@ -173,6 +177,9 @@ class ScannerFragment : Fragment() {
         selectedPhoto = null
         header.btnCamera.isSelected = !useGallery
         header.btnGallery.isSelected = useGallery
+        header.btnCamera.setIconResource(if (useGallery) 0 else R.drawable.ic_check)
+        header.btnGallery.setIconResource(if (useGallery) R.drawable.ic_check else 0)
+        bottomControlCard.tvAnalysis.isVisible = false
         header.btnPickAnother.isVisible = useGallery
         header.btnPickAnother.text = "Chọn ảnh"
         previewView.isVisible = !useGallery
@@ -181,6 +188,12 @@ class ScannerFragment : Fragment() {
         bottomControlCard.btnCaptureEstimate.isVisible = !useGallery
         bottomControlCard.btnCaptureEstimate.isEnabled = false
         header.btnCycleThreshold.isEnabled = !useGallery
+        // In photo mode the threshold is informational. Keep the safety notice readable.
+        if (useGallery && resources.configuration.fontScale >= 1.5f && resources.configuration.screenWidthDp < 360) {
+            header.btnCycleThreshold.text = String.format(Locale.US, "%.2f", peopleDetectorHelper.getScoreThreshold())
+        } else {
+            header.btnCycleThreshold.text = String.format(Locale.US, "Ngưỡng %.2f", peopleDetectorHelper.getScoreThreshold())
+        }
         setCountControls(!useGallery)
         header.tvInferenceStats.text = if (useGallery) "Ảnh không cập nhật hàng chờ trực tiếp" else "Chờ Camera…"
         if (useGallery) {
@@ -197,6 +210,9 @@ class ScannerFragment : Fragment() {
             }
         } else {
             overlayView.setFullScreenMode(viewModel.isFullScreenScan.value == true)
+            // Gallery can be restored with a shorter panel. Fit the untouched default
+            // to the camera controls once they have been measured again.
+            bottomControlCard.root.doOnNextLayout { if (!gallery) fitCameraRegion() }
             checkAndRequestPermissions()
         }
         renderRegionMode()
@@ -258,7 +274,9 @@ class ScannerFragment : Fragment() {
             galleryFull -> "Toàn ảnh · ${result.countedPeople} người"
             else -> "Trong vùng: ${result.countedPeople} / ${result.totalDetectedPeople} người"
         }
-        binding.header.tvInferenceStats.text = "$summary\nẢnh tĩnh · Không gửi báo cáo"
+        val compact = resources.configuration.fontScale >= 1.5f && resources.configuration.screenWidthDp < 360
+        binding.header.tvInferenceStats.text = if (compact) "Không gửi báo cáo"
+            else "$summary\nẢnh tĩnh · Không gửi báo cáo"
     }
 
     private fun setupCounterAnalysis(bitmap: Bitmap) = with(binding.bottomControlCard.btnAnalyzeCounter) {
@@ -278,18 +296,11 @@ class ScannerFragment : Fragment() {
                 isEnabled = true
                 binding.bottomControlCard.btnReference.isEnabled = true
                 if (!isResumed) return@launch
-                photoDialog = MaterialAlertDialogBuilder(requireContext()).apply {
-                    if (generated) {
-                        setTitle("Chưa xác định được quầy")
-                        setMessage("Ảnh đã được phân tích thành công. Chưa có ảnh tham chiếu phù hợp để nhận diện quầy.")
-                        setNegativeButton("Đóng", null)
-                        setPositiveButton("Chọn quầy") { _, _ -> requestReferenceEstimate() }
-                    } else {
-                        setTitle("Không thể phân tích quầy")
-                        setMessage("Hãy thử lại với ảnh thấy rõ quầy hoặc biển hiệu.")
-                        setPositiveButton("Đóng", null)
-                    }
-                }.show()
+                with(binding.bottomControlCard.tvAnalysis) {
+                    text = if (generated) "Đã trích xuất đặc trưng ảnh. Chưa nhận diện được quầy. Chọn quầy để ước tính."
+                        else "Không thể phân tích quầy. Thử ảnh có biển hiệu rõ hơn."
+                    isVisible = true
+                }
             }
         }
     }
@@ -297,7 +308,7 @@ class ScannerFragment : Fragment() {
     private fun applyThreshold() {
         peopleDetectorHelper.setScoreThreshold(thresholds[thresholdIndex])
         binding.header.btnCycleThreshold.text =
-            String.format(Locale.US, "Ngưỡng: %.2f", peopleDetectorHelper.getScoreThreshold())
+            String.format(Locale.US, "Ngưỡng %.2f", peopleDetectorHelper.getScoreThreshold())
         binding.overlayView.updateDetections(emptyList())
     }
 
@@ -319,7 +330,7 @@ class ScannerFragment : Fragment() {
         referenceJob = viewLifecycleOwner.lifecycleScope.launch {
             val result = viewModel.nearbyReferenceCounters()
             if (_binding == null || viewModel.session.generation != token) return@launch
-            button.text = "Xem dự đoán tham khảo"
+            button.text = "Ước tính tham khảo"
             button.isEnabled = true
             binding.bottomControlCard.btnAnalyzeCounter.isEnabled = true
             if (!isResumed) return@launch
@@ -344,9 +355,12 @@ class ScannerFragment : Fragment() {
             seconds % 60 == 0 -> "${seconds / 60} phút"
             else -> "${seconds / 60} phút ${seconds % 60} giây"
         }
+        val result = DialogReferenceBinding.inflate(layoutInflater)
+        result.referenceTime.text = time
+        result.referenceLocation.text = counter.name
+        result.referenceCount.text = "$count người đã xác nhận · ${counter.activeCounters} quầy hoạt động"
         photoDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Tham khảo: $time")
-            .setMessage("${counter.name}\n$count người đã xác nhận · ${counter.activeCounters} quầy hoạt động\n\nƯớc tính từ thời gian phục vụ trung bình. Đây không phải thời gian chờ trực tiếp. Không có báo cáo nào được gửi.")
+            .setView(result.root)
             .setPositiveButton("Đóng", null).show()
     }
 
@@ -458,9 +472,9 @@ class ScannerFragment : Fragment() {
             binding.header.btnGallery.isEnabled = !submitting
             binding.bottomControlCard.btnCaptureEstimate.isEnabled = !submitting && viewModel.session.canReport
             binding.bottomControlCard.btnCaptureEstimate.text = if (submitting) {
-                "Đang định vị & tính toán..."
+                "Đang gửi báo cáo…"
             } else {
-                "Chốt & Dự đoán thời gian chờ"
+                "Gửi báo cáo và xem dự đoán"
             }
         }
 
@@ -593,10 +607,9 @@ class ScannerFragment : Fragment() {
                                     scannerBinding.bottomControlCard.btnCaptureEstimate.isEnabled = viewModel.isSubmitting.value != true
                                     scannerBinding.header.tvInferenceStats.text = String.format(
                                         Locale.US,
-                                        "Trong vùng: %d / Tổng: %d (%d ms)",
+                                        "Trong vùng %d · Tổng %d",
                                         output.countedPeople,
-                                        output.totalDetectedPeople,
-                                        output.inferenceTimeMs
+                                        output.totalDetectedPeople
                                     )
                                 }
                                 if (embedding?.isActive == true) {
@@ -695,14 +708,30 @@ internal fun FragmentScannerBinding.applyScannerInsets() {
             statusScrim.updateLayoutParams { height = top }
         }
     }
-    safeControls.doOnLayout {
-        val side = sidePanel
-        val top = side?.top ?: header.root.bottom
-        val bottom = if (side == null) bottomControlCard.root.top else it.height
-        val right = side?.left ?: (it.width - it.paddingRight)
-        // On rotation in Gallery the camera overlay is GONE and has no measured size yet.
-        overlayView.fitDefaultRegion(it.width, it.height, it.paddingLeft, top, right, bottom)
+    if (sidePanel == null) {
+        // Leave room for the photo when large text makes either panel taller.
+        safeControls.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            val available = view.height - view.paddingTop - view.paddingBottom
+            val limit = (available * 0.38f).toInt()
+            listOf(header.root, bottomControlCard.root).forEach { panel ->
+                val params = panel.layoutParams as ConstraintLayout.LayoutParams
+                if (limit > 0 && params.matchConstraintMaxHeight != limit) {
+                    params.constrainedHeight = true
+                    params.matchConstraintMaxHeight = limit
+                    panel.requestLayout()
+                }
+            }
+        }
     }
+    safeControls.doOnLayout { fitCameraRegion() }
+}
+
+private fun FragmentScannerBinding.fitCameraRegion() {
+    val side = sidePanel
+    val top = side?.top ?: header.root.bottom
+    val bottom = if (side == null) bottomControlCard.root.top else safeControls.height
+    val right = side?.left ?: (safeControls.width - safeControls.paddingRight)
+    overlayView.fitDefaultRegion(safeControls.width, safeControls.height, safeControls.paddingLeft, top, right, bottom)
 }
 
 // The bitmap fills exactly the same aspect-constrained rectangle used by ROI touches and boxes.

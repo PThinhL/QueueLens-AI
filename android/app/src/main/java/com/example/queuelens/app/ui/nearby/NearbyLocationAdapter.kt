@@ -54,7 +54,7 @@ class NearbyLocationAdapter(
             binding.tvServiceSpeed.isVisible = item.sampleCount > 0
             if (item.sampleCount > 0) {
                 val avgSec = item.avgServiceSec.roundToInt()
-                binding.tvServiceSpeed.text = "Tốc độ TB: ${avgSec}s/người (${item.sampleCount} mẫu)"
+                binding.tvServiceSpeed.text = "Trung bình $avgSec giây/người (${item.sampleCount} mẫu)"
             }
 
             val latest = item.latestReport
@@ -67,8 +67,7 @@ class NearbyLocationAdapter(
                 binding.tvQueueCount.text = "${latest.confirmedCount} người"
                 binding.tvEstimatedWait.text = FormatUtils.formatWaitDuration(latest.estimatedWaitSec)
 
-                binding.tvCrowdBadge.text = FormatUtils.getCrowdLevelLabel(latest.crowdLevel)
-                binding.tvCrowdBadge.setTextColor(FormatUtils.getCrowdLevelColor(latest.crowdLevel))
+                FormatUtils.bindCrowdBadge(binding.tvCrowdBadge, latest.crowdLevel)
 
                 val minutesAgo = latest.minutesAgo
                 binding.tvReportTime.text = if (minutesAgo == 0) "Vừa cập nhật"

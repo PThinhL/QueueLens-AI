@@ -63,6 +63,13 @@ class ProfileFragment : Fragment() {
     }
 
     private fun setupListeners() {
+        binding.swipeRefreshProfile.setColorSchemeResources(com.example.queuelens.app.R.color.primary)
+        binding.swipeRefreshProfile.setProgressBackgroundColorSchemeResource(com.example.queuelens.app.R.color.surface)
+        binding.btnDeveloper.setOnClickListener {
+            val expand = binding.developerInfo.visibility != View.VISIBLE
+            binding.developerInfo.visibility = if (expand) View.VISIBLE else View.GONE
+            binding.btnDeveloper.text = if (expand) "Ẩn thông tin nhà phát triển" else "Thông tin nhà phát triển"
+        }
         binding.swipeRefreshProfile.setOnRefreshListener {
             viewModel.loadProfile()
         }
@@ -107,7 +114,7 @@ class ProfileFragment : Fragment() {
     private fun showLogoutConfirmationDialog() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Đăng xuất")
-            .setMessage("Bạn có chắc muốn đăng xuất khỏi tài khoản hiện tại?")
+            .setMessage("Bạn sẽ cần đăng nhập lại để xem các quầy gần đây.")
             .setNegativeButton("Hủy", null)
             .setPositiveButton("Đăng xuất") { _, _ ->
                 viewModel.logout()

@@ -1,6 +1,8 @@
 package com.example.queuelens.app.ui.scanner
 
 import android.content.Context
+import android.widget.ArrayAdapter
+import com.example.queuelens.app.R
 import androidx.appcompat.app.AlertDialog
 import com.example.queuelens.app.data.model.response.NearbyLocationItem
 import com.example.queuelens.app.utils.FormatUtils
@@ -23,9 +25,10 @@ internal fun showPhotoCounterPicker(
     onConfirmed: (NearbyLocationItem) -> Unit
 ): AlertDialog {
     val labels = counters.map { "${it.name}\nCách bạn ${FormatUtils.formatDistanceKm(it.distanceKm)}" }
+    val choices = ArrayAdapter(context, R.layout.item_counter_choice, labels)
     val picker = MaterialAlertDialogBuilder(context)
-        .setTitle("Chọn đúng quầy trong ảnh")
-        .setSingleChoiceItems(labels.toTypedArray(), -1) { dialog, _ ->
+        .setTitle("Chọn quầy trong ảnh")
+        .setSingleChoiceItems(choices, -1) { dialog, _ ->
             (dialog as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
         }
         .setNegativeButton("Hủy", null)

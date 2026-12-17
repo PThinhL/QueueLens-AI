@@ -3,6 +3,7 @@ package com.example.queuelens.app.ui.scanner
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import com.example.queuelens.app.R
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
@@ -60,53 +61,60 @@ class OverlayView @JvmOverloads constructor(
 
     // Lớp phủ tối nhẹ bên ngoài khung ROI để làm nổi bật vùng đếm
     private val scrimPaint = Paint().apply {
-        color = Color.parseColor("#66000000")
+        color = context.getColor(R.color.scan_scrim)
         style = Paint.Style.FILL
     }
 
     // Viền khung ROI chính
     private val roiBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#38BDF8")
+        color = context.getColor(R.color.cream)
         style = Paint.Style.STROKE
+        pathEffect = DashPathEffect(floatArrayOf(8f * density, 5f * density), 0f)
         strokeWidth = 2f * density
     }
 
     // 4 góc kéo thả của khung ROI
     private val roiCornerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = context.getColor(R.color.cream)
         style = Paint.Style.STROKE
         strokeWidth = 4f * density
-        strokeCap = Paint.Cap.ROUND
+        strokeCap = Paint.Cap.SQUARE
     }
 
     // Khung bao người ĐỨNG TRONG vùng quét (được tính vào số đếm)
     private val insideBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#22C55E")
+        color = context.getColor(R.color.mint)
         style = Paint.Style.STROKE
         strokeWidth = 2f * density
     }
 
+    private val darkEdge = Paint(insideBoxPaint).apply {
+        color = context.getColor(R.color.roast)
+        strokeWidth = 4f * density
+    }
+    private val regionEdge = Paint(darkEdge).apply { pathEffect = roiBorderPaint.pathEffect }
+
     private val insideBadgeBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#065F46")
+        color = context.getColor(R.color.roast)
         style = Paint.Style.FILL
     }
 
     // Khung bao người ĐỨNG NGOÀI vùng quét (bị loại khỏi hàng chờ)
     private val outsideBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#94A3B8")
+        color = context.getColor(R.color.scan_dim)
         style = Paint.Style.STROKE
         strokeWidth = 1.8f * density
         pathEffect = DashPathEffect(floatArrayOf(10f * density, 6f * density), 0f)
     }
 
     private val labelTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = context.getColor(R.color.mint)
         textSize = 12f * density
         isFakeBoldText = true
     }
 
     private val roiHintTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#E0F2FE")
+        color = context.getColor(R.color.cream)
         textSize = 12f * density
         isFakeBoldText = true
         setShadowLayer(4f, 0f, 1f, Color.BLACK)
@@ -140,13 +148,14 @@ class OverlayView @JvmOverloads constructor(
         if (width == 0 || height == 0 || right <= left || bottom <= top) return
         val w = right - left
         val h = bottom - top
+        val usingDefault = roiNormalized == defaultRegion
         defaultRegion.set(
             (left + w * Constants.DEFAULT_ROI_LEFT) / width,
             (top + min(36f * density, h * .18f)) / height,
             (left + w * Constants.DEFAULT_ROI_RIGHT) / width,
             (bottom - min(24f * density, h * .12f)) / height
         )
-        roiNormalized.set(defaultRegion)
+        if (usingDefault) roiNormalized.set(defaultRegion)
         invalidate()
     }
 
@@ -187,13 +196,14 @@ class OverlayView @JvmOverloads constructor(
             canvas.drawRect(roiPx.right, roiPx.top, viewW, roiPx.bottom, scrimPaint)
 
             // Vẽ viền khung & 4 góc cầm kéo
+            canvas.drawRect(roiPx, regionEdge)
             canvas.drawRect(roiPx, roiBorderPaint)
             drawCornerBrackets(canvas, roiPx)
 
             // Vẽ dòng hướng dẫn nhỏ phía trên khung ROI
             val hintY = (roiPx.top - 8f * density).coerceAtLeast(18f * density)
             if (detections.isEmpty()) {
-                canvas.drawText("Vùng quét (kéo góc hoặc vẽ vùng mới)", roiPx.left, hintY, roiHintTextPaint)
+                canvas.drawText("Kéo góc để chỉnh vùng", roiPx.left, hintY, roiHintTextPaint)
             }
         }
 
@@ -207,6 +217,7 @@ class OverlayView @JvmOverloads constructor(
             )
 
             val boxPaint = if (item.isInsideRoi) insideBoxPaint else outsideBoxPaint
+            if (item.isInsideRoi) canvas.drawRect(boxPx, darkEdge)
             canvas.drawRect(boxPx, boxPaint)
         }
         val occupied = mutableListOf<RectF>()

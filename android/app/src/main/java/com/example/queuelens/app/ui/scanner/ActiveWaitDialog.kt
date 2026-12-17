@@ -59,8 +59,9 @@ class ActiveWaitDialog : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog?.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.widthPixels * 0.9f).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
     }

@@ -3,7 +3,8 @@
     <dimen name="section">24dp</dimen>
     <dimen name="gap">8dp</dimen>
     <dimen name="card_padding">16dp</dimen>
-    <dimen name="safe_gap">10dp</dimen>
+    <dimen name="safe_gap">16dp</dimen>
     <dimen name="card_radius">16dp</dimen>
     <dimen name="control_radius">12dp</dimen>
+    <dimen name="touch_target">48dp</dimen>
 </resources>

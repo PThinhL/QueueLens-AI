@@ -1,6 +1,7 @@
 package com.example.queuelens.app.utils
 
-import android.graphics.Color
+import android.widget.TextView
+import com.example.queuelens.app.R
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -46,14 +47,16 @@ object FormatUtils {
         }
     }
 
-    //Mã màu trạng thái tương ứng với mức độ đông đúc
-    fun getCrowdLevelColor(crowdLevel: String?): Int {
-        return when (crowdLevel?.uppercase(Locale.US)) {
-            "LOW" -> Color.parseColor("#16A34A")    // Xanh lá
-            "MEDIUM" -> Color.parseColor("#D97706") // Cam hổ phách
-            "HIGH" -> Color.parseColor("#DC2626")   // Đỏ
-            else -> Color.parseColor("#64748B")     // Xám
+    fun bindCrowdBadge(view: TextView, level: String?) {
+        val (foreground, background) = when (level?.uppercase(Locale.US)) {
+            "LOW" -> R.color.low to R.color.low_bg
+            "MEDIUM" -> R.color.medium to R.color.medium_bg
+            "HIGH" -> R.color.high to R.color.high_bg
+            else -> R.color.secondary_text to R.color.tonal
         }
+        view.text = getCrowdLevelLabel(level)
+        view.setTextColor(view.context.getColor(foreground))
+        view.backgroundTintList = android.content.res.ColorStateList.valueOf(view.context.getColor(background))
     }
 
     fun formatDistanceKm(distanceKm: Double): String {

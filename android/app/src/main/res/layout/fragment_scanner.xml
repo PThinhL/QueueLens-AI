@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F172A">
+    android:background="@color/roast">
 
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
@@ -28,7 +28,7 @@
         android:id="@+id/statusScrim"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:background="#B30F172A"
+        android:background="@color/roast"
         app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -52,7 +52,7 @@
             android:id="@+id/layoutCameraPermission"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:background="#E60F172A"
+            android:background="@color/roast"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="8dp"
@@ -67,7 +67,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="Cần quyền truy cập Camera để quét hàng chờ"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/cream"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -78,7 +78,7 @@
                 android:layout_marginTop="4dp"
                 android:text="Cấp quyền Camera"
                 android:textAllCaps="false"
-                app:backgroundTint="#2563EB" />
+                style="@style/ScanAction" />
         </LinearLayout>
 
 
@@ -96,7 +96,7 @@
             layout="@layout/scanner_count_card"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_margin="10dp"
+            android:layout_margin="8dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

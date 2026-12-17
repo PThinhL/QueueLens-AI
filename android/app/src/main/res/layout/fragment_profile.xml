@@ -1,261 +1,159 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/swipeRefreshProfile"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC">
-
+    android:background="@color/canvas">
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="16dp">
-
+            android:paddingHorizontal="@dimen/page"
+            android:paddingTop="@dimen/safe_gap"
+            android:paddingBottom="24dp">
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:text="Tài khoản cá nhân"
-                android:textColor="#0F172A"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <!-- Thẻ thông tin người dùng -->
-            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeColor="#E2E8F0"
-                app:strokeWidth="1dp">
-
+                android:text="Tài khoản cá nhân"
+                style="@style/TypeTitle"
+                android:accessibilityHeading="true" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingVertical="24dp">
+                <TextView
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
+                    style="@style/TypeTitle"
+                    android:id="@+id/tvAvatarInitials"
+                    android:gravity="center"
+                    android:background="@drawable/avatar"
+                    android:textColor="@color/primary"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Người dùng"
+                    style="@style/TypeHeading"
+                    android:id="@+id/tvProfileFullName"
+                    android:gravity="center"
+                    android:layout_marginTop="12dp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    style="@style/TypeSupporting"
+                    android:id="@+id/tvProfileEmail"
+                    android:gravity="center" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    style="@style/TypeSupporting"
+                    android:id="@+id/tvProfileJoinedDate"
+                    android:visibility="gone"
+                    android:gravity="center"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                style="@style/Panel">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Đóng góp của bạn"
+                    style="@style/TypeHeading" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="18dp">
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        app:cardBackgroundColor="#EFF6FF"
-                        app:cardCornerRadius="28dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#BFDBFE"
-                        app:strokeWidth="1dp">
-
-                        <TextView
-                            android:id="@+id/tvAvatarInitials"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center"
-                            android:text="QL"
-                            android:textColor="#1D4ED8"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
-                    </com.google.android.material.card.MaterialCardView>
-
+                    android:layout_marginTop="12dp">
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="14dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:layout_weight="1">
                         <TextView
-                            android:id="@+id/tvProfileFullName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Người dùng QueueLens"
-                            android:textColor="#0F172A"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
-
+                            style="@style/TypeMetric"
+                            android:id="@+id/tvTotalReportsCount"
+                            android:text="—" />
                         <TextView
-                            android:id="@+id/tvProfileEmail"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="user@example.com"
-                            android:textColor="#64748B"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/tvProfileJoinedDate"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Tham gia: 2026-12-01"
-                            android:textColor="#94A3B8"
-                            android:textSize="12sp"
-                            android:visibility="gone" />
+                            android:text="Lượt báo cáo"
+                            style="@style/TypeSupporting"
+                            android:gravity="center" />
                     </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Thẻ thống kê đóng góp -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeColor="#E2E8F0"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Đóng góp dữ liệu hàng chờ"
-                        android:textColor="#0F172A"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:background="@color/divider" />
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:layout_weight="1">
+                        <TextView
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:background="#F8FAFC"
-                            android:gravity="center"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <TextView
-                                android:id="@+id/tvTotalReportsCount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0"
-                                android:textColor="#1D4ED8"
-                                android:textSize="26sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:gravity="center"
-                                android:text="Lượt quét đã gửi"
-                                android:textColor="#64748B"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <View
-                            android:layout_width="12dp"
-                            android:layout_height="match_parent" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
+                            style="@style/TypeMetric"
+                            android:id="@+id/tvTotalFeedbacksCount"
+                            android:text="—" />
+                        <TextView
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:background="#F8FAFC"
-                            android:gravity="center"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <TextView
-                                android:id="@+id/tvTotalFeedbacksCount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0"
-                                android:textColor="#16A34A"
-                                android:textSize="26sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:gravity="center"
-                                android:text="Phản hồi thực tế"
-                                android:textColor="#64748B"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                            android:text="Phản hồi"
+                            style="@style/TypeSupporting"
+                            android:gravity="center" />
                     </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Thẻ cấu hình nhận diện & kết nối -->
-            <com.google.android.material.card.MaterialCardView
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeColor="#E2E8F0"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
+                style="@style/Quiet"
+                android:text="Thông tin nhà phát triển"
+                android:id="@+id/btnDeveloper"
+                android:layout_marginTop="16dp"
+                app:icon="@drawable/ic_next"
+                app:iconGravity="textEnd" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:id="@+id/developerInfo"
+                android:visibility="gone"
+                android:background="@drawable/soft_panel">
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Cấu hình hệ thống"
-                        android:textColor="#0F172A"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvModelInfo"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Mô hình AI"
-                        android:textColor="#475569"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tvServerInfo"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Máy chủ API"
-                        android:textColor="#475569"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
+                    style="@style/TypeSupporting"
+                    android:id="@+id/tvModelInfo" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    style="@style/TypeSupporting"
+                    android:id="@+id/tvServerInfo"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLogout"
-                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="24dp"
+                android:layout_height="wrap_content"
+                style="@style/Outline"
+                android:id="@+id/btnLogout"
                 android:text="Đăng xuất"
-                android:textAllCaps="false"
-                android:textColor="#DC2626"
-                android:textSize="15sp"
-                app:cornerRadius="12dp"
-                app:strokeColor="#FCA5A5" />
-
+                android:textColor="@color/error"
+                android:layout_marginTop="24dp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

@@ -40,5 +40,6 @@ internal fun ComponentActivity.setFormContent(form: View) {
     // content alone leaves the focused field behind the keyboard on short screens.
     val host = findViewById<View>(android.R.id.content)
     (form.background as? ColorDrawable)?.let { host.setBackgroundColor(it.color) }
+    host.setPadding(0, 0, 0, 0)
     host.applyScreenInsets(aboveBottomBar = false)
 }

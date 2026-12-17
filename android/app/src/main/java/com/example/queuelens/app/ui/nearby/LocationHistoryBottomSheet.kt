@@ -80,7 +80,8 @@ class LocationHistoryBottomSheet : BottomSheetDialogFragment() {
                 historyData.location?.let { loc ->
                     val avgSec = loc.avgServiceSec.roundToInt()
                     binding.tvHistoryLocationMeta.text =
-                        "${loc.categoryName ?: "Điểm dịch vụ"} • TB ${avgSec}s/người (${loc.sampleCount} mẫu)"
+                        if (loc.sampleCount > 0) "$avgSec giây/người (${loc.sampleCount} mẫu)"
+                        else loc.categoryName ?: "Điểm dịch vụ"
                 }
 
                 val items = historyData.history
@@ -140,11 +141,15 @@ class LocationHistoryBottomSheet : BottomSheetDialogFragment() {
                     binding.tvHistoryActual.visibility = View.GONE
                 }
 
-                binding.tvHistoryCrowdBadge.text = FormatUtils.getCrowdLevelLabel(item.crowdLevel)
-                binding.tvHistoryCrowdBadge.setTextColor(FormatUtils.getCrowdLevelColor(item.crowdLevel))
+                FormatUtils.bindCrowdBadge(binding.tvHistoryCrowdBadge, item.crowdLevel)
 
                 val reporter = item.reporterName ?: "Người dùng"
-                binding.tvHistoryFooter.text = "$reporter • ${item.createdAt}"
+                val timestamp = runCatching {
+                    val utc = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSX", java.util.Locale.US)
+                    val date = requireNotNull(utc.parse(item.createdAt))
+                    java.text.SimpleDateFormat("HH:mm · dd/MM/yyyy", java.util.Locale.getDefault()).format(date)
+                }.getOrDefault(item.createdAt)
+                binding.tvHistoryFooter.text = "$reporter · $timestamp"
             }
         }
     }

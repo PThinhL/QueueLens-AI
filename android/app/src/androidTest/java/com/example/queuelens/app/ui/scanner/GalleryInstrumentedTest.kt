@@ -57,6 +57,9 @@ class GalleryInstrumentedTest {
                 ui.root.measure(MeasureSpec.makeMeasureSpec(px(width), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(px(height), MeasureSpec.EXACTLY))
                 ui.root.layout(0, 0, px(width), px(height))
+                assertTrue(ui.header.btnCamera.height >= px(48))
+                assertTrue(ui.bottomControlCard.btnIncrementCount.height >= px(48))
+                assertTrue(ui.bottomControlCard.btnDecrementCount.width >= px(48))
                 assertEquals(px(height), ui.previewView.height)
                 assertEquals(if (landscape) px(24) else px(52), ui.safeControls.paddingTop)
                 assertEquals(0, ui.safeControls.paddingBottom)

@@ -39,6 +39,33 @@ class DesignReviewTest {
         screenshot.recycle()
     }
 
+    @Test fun registrationKeyboardAndValidation() {
+        ActivityScenario.launch(RegisterActivity::class.java).use { scenario ->
+            scenario.onActivity {
+                val last = it.findViewById<View>(R.id.etConfirmPassword)
+                last.requestFocus()
+                last.requestRectangleOnScreen(android.graphics.Rect(0, 0, last.width, last.height), true)
+            }
+            runner.waitForIdleSync()
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.etConfirmPassword))
+                .perform(androidx.test.espresso.action.ViewActions.scrollTo(), androidx.test.espresso.action.ViewActions.click())
+            Thread.sleep(1200)
+            capture("register-keyboard")
+            scenario.onActivity {
+                val last = it.findViewById<View>(R.id.etConfirmPassword)
+                val insets = requireNotNull(ViewCompat.getRootWindowInsets(last))
+                val keyboard = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+                val pos = IntArray(2)
+                last.getLocationInWindow(pos)
+                assertTrue(pos[1] + last.height <= last.rootView.height - keyboard)
+                androidx.core.view.WindowCompat.getInsetsController(it.window, last)
+                    .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+                it.findViewById<View>(R.id.btnRegister).performClick()
+            }
+            capture("validation")
+        }
+    }
+
     @Test fun formsAndReadOnlyResults() {
         ActivityScenario.launch(ForgotPasswordActivity::class.java).use { capture("forgot") }
         val reset = Intent(runner.targetContext, ResetPasswordActivity::class.java)
@@ -48,7 +75,11 @@ class DesignReviewTest {
             capture("register")
             // A signed-in LoginActivity redirects. Use its real binding without disturbing the session.
             lateinit var main: ActivityMainBinding
-            scenario.onActivity { it.setFormContent(ActivityLoginBinding.inflate(it.layoutInflater).root) }
+            scenario.onActivity {
+                val login = ActivityLoginBinding.inflate(it.layoutInflater)
+                login.btnFacebookSignIn.visibility = View.VISIBLE
+                it.setFormContent(login.root)
+            }
             capture("login")
             scenario.onActivity {
                 val host = it.findViewById<View>(android.R.id.content)
@@ -64,6 +95,7 @@ class DesignReviewTest {
                     tvProfileFullName.text = "Nguyễn Minh An"
                     tvAvatarInitials.text = "NA"
                     tvProfileEmail.text = "review@example.invalid"
+                    tvProfileJoinedDate.visibility = View.VISIBLE
                     tvProfileJoinedDate.text = "Tham gia tháng 9, 2026"
                     tvTotalReportsCount.text = "12"
                     tvTotalFeedbacksCount.text = "3"
@@ -89,12 +121,36 @@ class DesignReviewTest {
                 }
             }
             capture("nearby-sample")
+            lateinit var history: com.google.android.material.bottomsheet.BottomSheetDialog
+            scenario.onActivity { activity ->
+                history = com.google.android.material.bottomsheet.BottomSheetDialog(activity)
+                val content = BottomSheetLocationHistoryBinding.inflate(activity.layoutInflater)
+                content.tvHistoryLocationName.text = name
+                content.tvHistoryLocationMeta.text = "72 giây/người (12 mẫu)"
+                val sample = ItemLocationHistoryBinding.inflate(activity.layoutInflater)
+                sample.tvHistoryQueueCount.text = "5 người (AI: 5)"
+                sample.tvHistoryEstimated.text = "Dự kiến: 6 phút"
+                sample.tvHistoryActual.visibility = View.VISIBLE
+                sample.tvHistoryActual.text = "Thực tế: 5 phút"
+                sample.tvHistoryFooter.text = "Người dùng · 09:12 · 17/12/2026"
+                com.example.queuelens.app.utils.FormatUtils.bindCrowdBadge(sample.tvHistoryCrowdBadge, "MEDIUM")
+                val parent = content.rvLocationHistory.parent as android.view.ViewGroup
+                parent.addView(sample.root)
+                history.setContentView(content.root)
+                history.show()
+            }
+            capture("history")
+            scenario.onActivity { history.dismiss() }
             val data = ResolveEstimateData(1, LocationSummaryDto(1, name, "admin", "Hành chính",
                 avgServiceSec = 72.0, sampleCount = 12), EstimationDto(5, 5, 360, "MEDIUM"),
                 MatchingDto("gps", true, emptyList()))
             val sheet = ConfirmLocationBottomSheet.newInstance(data)
             scenario.onActivity { sheet.showNow(it.supportFragmentManager, "review") }
             capture("confirmation")
+            scenario.onActivity {
+                sheet.requireView().findViewById<View>(R.id.btnToggleOverrideSection).performClick()
+            }
+            capture("change-counter")
             val timer = ActiveWaitDialog.newInstance(1, name, 5, 360)
             scenario.onActivity {
                 assertTrue(sheet.requireView().findViewById<View>(R.id.btnStartWaitTimer).isShown)

@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -37,6 +39,13 @@ class MainActivity : AppCompatActivity() {
         configureTabInsets()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Material navigation already includes the system bar. Only add the uncovered IME height.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            root.setPadding(0, 0, 0, (keyboard - nav).coerceAtLeast(0))
+            insets
+        }
 
         setupBottomNavigation()
 
@@ -49,7 +58,7 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNavigation.setOnItemReselectedListener { /* Keep the current analysis. */ }
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             val selectedFragment: Fragment = when (item.itemId) {
-                R.id.nav_scanner -> ScannerFragment()
+                R.id.nav_scanner -> supportFragmentManager.findFragmentByTag("scanner") ?: ScannerFragment()
                 R.id.nav_nearby -> NearbyFragment()
                 R.id.nav_profile -> ProfileFragment()
                 else -> return@setOnItemSelectedListener false
@@ -60,9 +69,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchFragment(fragment: Fragment) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
-            .commit()
+        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+        if (current === fragment) return
+        val transaction = supportFragmentManager.beginTransaction()
+        // Keep the photo session, but release the view, camera and inference resources.
+        if (current is ScannerFragment && current.hasSelectedPhoto) transaction.detach(current)
+        else if (current != null) transaction.remove(current)
+        if (fragment.isDetached) transaction.attach(fragment)
+        else transaction.add(R.id.fragmentContainer, fragment, if (fragment is ScannerFragment) "scanner" else null)
+        transaction.commitNow()
     }
 
     //Cho phép các Fragment con chuyển sang tab "Lân cận" sau khi chốt xong kết quả quét

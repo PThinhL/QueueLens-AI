@@ -1,0 +1,48 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="8dp">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ước tính tham khảo"
+            style="@style/TypeLink" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/TypeMetric"
+            android:id="@+id/referenceTime"
+            android:layout_marginTop="8dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Quầy bạn chọn"
+            style="@style/TypeSupporting"
+            android:layout_marginTop="16dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/TypeHeading"
+            android:id="@+id/referenceLocation" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/TypeSupporting"
+            android:id="@+id/referenceCount"
+            android:layout_marginTop="4dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Tính từ ảnh và thời gian phục vụ trung bình. Không gửi báo cáo trực tiếp."
+            style="@style/TypeSupporting"
+            android:layout_marginTop="16dp"
+            android:padding="12dp"
+            android:background="@drawable/soft_panel" />
+    </LinearLayout>
+</ScrollView>
