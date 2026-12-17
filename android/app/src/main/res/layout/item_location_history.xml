@@ -5,6 +5,12 @@
     android:orientation="vertical"
     android:padding="16dp"
     android:background="@drawable/soft_panel">
+    <TextView
+        android:id="@+id/tvHistoryTimestamp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        style="@style/TypeLink" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -15,13 +21,12 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="6 người (AI: 6)"
+            android:layout_marginEnd="8dp"
             style="@style/TypeLink" />
         <TextView
             android:id="@+id/tvHistoryCrowdBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Vừa phải"
             style="@style/Badge" />
     </LinearLayout>
     <LinearLayout
@@ -33,13 +38,11 @@
             android:id="@+id/tvHistoryEstimated"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Dự kiến: 5 phút"
             style="@style/TypeSupporting" />
         <TextView
             android:id="@+id/tvHistoryActual"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Thực tế: 4 phút"
             android:visibility="gone"
             style="@style/TypeLink" />
     </LinearLayout>
@@ -48,6 +51,5 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Người dùng • 2026-12-02 21:30"
         style="@style/TypeSupporting" />
 </LinearLayout>

@@ -57,6 +57,8 @@ class LocationHistoryBottomSheet : BottomSheetDialogFragment() {
         }
 
         binding.tvHistoryLocationName.text = locationName
+        binding.historyFreshness.text = "Báo cáo gần nhất\n" +
+            requireArguments().getString("freshness", "Chưa đủ dữ liệu")
         binding.rvLocationHistory.layoutManager = LinearLayoutManager(requireContext())
 
         binding.btnCloseHistorySheet.setOnClickListener {
@@ -131,17 +133,18 @@ class LocationHistoryBottomSheet : BottomSheetDialogFragment() {
             fun bind(item: QueueReportHistoryItem) {
                 binding.tvHistoryQueueCount.text = "${item.confirmedCount} người (AI: ${item.aiCount})"
                 binding.tvHistoryEstimated.text =
-                    "Dự kiến: ${FormatUtils.formatWaitDuration(item.estimatedWaitSec)}"
+                    "Ước tính lúc báo cáo · ${FormatUtils.formatWaitDuration(item.estimatedWaitSec)}"
 
                 if (item.actualWaitSec != null && item.actualWaitSec > 0) {
                     binding.tvHistoryActual.visibility = View.VISIBLE
                     binding.tvHistoryActual.text =
-                        "Thực tế: ${FormatUtils.formatWaitDuration(item.actualWaitSec)}"
+                        "Đã chờ thực tế · ${FormatUtils.formatWaitDuration(item.actualWaitSec)}"
                 } else {
                     binding.tvHistoryActual.visibility = View.GONE
                 }
 
                 FormatUtils.bindCrowdBadge(binding.tvHistoryCrowdBadge, item.crowdLevel)
+                binding.tvHistoryCrowdBadge.text = "Lúc đó · ${binding.tvHistoryCrowdBadge.text}"
 
                 val reporter = item.reporterName ?: "Người dùng"
                 val timestamp = runCatching {
@@ -149,7 +152,9 @@ class LocationHistoryBottomSheet : BottomSheetDialogFragment() {
                     val date = requireNotNull(utc.parse(item.createdAt))
                     java.text.SimpleDateFormat("HH:mm · dd/MM/yyyy", java.util.Locale.getDefault()).format(date)
                 }.getOrDefault(item.createdAt)
-                binding.tvHistoryFooter.text = "$reporter · $timestamp"
+                binding.tvHistoryTimestamp.text = if (timestamp.isBlank()) "Tại thời điểm báo cáo"
+                    else "Ghi nhận lúc $timestamp"
+                binding.tvHistoryFooter.text = "Người báo cáo · $reporter"
             }
         }
     }
@@ -159,11 +164,12 @@ class LocationHistoryBottomSheet : BottomSheetDialogFragment() {
         private const val ARG_LOCATION_ID = "arg_location_id"
         private const val ARG_LOCATION_NAME = "arg_location_name"
 
-        fun newInstance(locationId: Int, locationName: String): LocationHistoryBottomSheet {
+        fun newInstance(locationId: Int, locationName: String, freshness: String = "Chưa đủ dữ liệu"): LocationHistoryBottomSheet {
             return LocationHistoryBottomSheet().apply {
                 arguments = Bundle().apply {
                     putInt(ARG_LOCATION_ID, locationId)
                     putString(ARG_LOCATION_NAME, locationName)
+                    putString("freshness", freshness)
                 }
             }
         }

@@ -44,5 +44,6 @@
             android:layout_marginTop="16dp"
             android:padding="12dp"
             android:background="@drawable/soft_panel" />
+        <include android:id="@+id/explanation" layout="@layout/wait_explanation" />
     </LinearLayout>
 </ScrollView>

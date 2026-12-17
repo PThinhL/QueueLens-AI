@@ -1,0 +1,27 @@
+<resources>
+    <style name="InsightCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">@dimen/card_padding</item>
+        <item name="android:background">@drawable/panel</item>
+    </style>
+    <style name="InsightValue" parent="TypeLink">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingVertical">5dp</item>
+        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:background">@drawable/tag</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="InsightSlider" parent="Widget.Material3.Slider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:stepSize">1</item>
+        <item name="tickVisible">false</item>
+        <item name="trackHeight">8dp</item>
+        <item name="trackColorInactive">@color/tonal</item>
+        <item name="trackColorActive">@color/primary</item>
+    </style>
+</resources>

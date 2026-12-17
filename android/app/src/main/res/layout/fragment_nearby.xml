@@ -99,6 +99,32 @@
                     android:text="10 km" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnInsights"
+                style="@style/Quiet"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="Khám phá thông minh"
+                app:icon="@drawable/ic_sliders"
+                app:iconGravity="textStart"
+                app:backgroundTint="@color/tonal" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDemo"
+                style="@style/Outline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:minHeight="@dimen/touch_target"
+                android:paddingHorizontal="12dp"
+                android:text="Xem demo"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
     <View
         android:layout_width="match_parent"

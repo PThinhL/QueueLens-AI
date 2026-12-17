@@ -6,6 +6,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.example.queuelens.app.R
 import com.example.queuelens.app.data.model.response.LatestReportDto
 import com.example.queuelens.app.data.model.response.NearbyLocationItem
 import com.example.queuelens.app.databinding.ItemNearbyLocationBinding
@@ -21,6 +22,14 @@ internal fun LatestReportDto?.unavailableReason(): String? {
     }
     if (isStale == null || minutesAgo == null || minutesAgo < 0) return "Chưa có dữ liệu mới"
     return null
+}
+
+internal fun LatestReportDto?.freshnessLabel(): String = when {
+    this == null -> "Chưa đủ dữ liệu"
+    isStale == true -> unavailableReason() ?: "Dữ liệu đã cũ"
+    unavailableReason() != null -> "Chưa đủ dữ liệu"
+    minutesAgo == 0 -> "Dữ liệu mới · Vừa cập nhật"
+    else -> "Dữ liệu mới · $minutesAgo phút trước"
 }
 
 class NearbyLocationAdapter(
@@ -62,16 +71,17 @@ class NearbyLocationAdapter(
             binding.layoutLatestReport.isVisible = reason == null
             binding.tvCrowdBadge.isVisible = reason == null
             binding.tvNoReportHint.isVisible = reason != null
-            binding.tvNoReportHint.text = reason
+            binding.tvNoReportHint.text = latest.freshnessLabel()
+            binding.tvNoReportHint.setTextColor(binding.root.context.getColor(
+                if (latest?.isStale == true) R.color.medium else R.color.secondary_text
+            ))
             if (latest != null && reason == null) {
                 binding.tvQueueCount.text = "${latest.confirmedCount} người"
                 binding.tvEstimatedWait.text = FormatUtils.formatWaitDuration(latest.estimatedWaitSec)
 
                 FormatUtils.bindCrowdBadge(binding.tvCrowdBadge, latest.crowdLevel)
 
-                val minutesAgo = latest.minutesAgo
-                binding.tvReportTime.text = if (minutesAgo == 0) "Vừa cập nhật"
-                    else "Cập nhật $minutesAgo phút trước"
+                binding.tvReportTime.text = latest.freshnessLabel()
             }
 
             binding.root.setOnClickListener {

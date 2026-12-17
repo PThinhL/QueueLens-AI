@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.example.queuelens.app.data.model.response.ResolveEstimateData
+import com.example.queuelens.app.ui.insights.duration
 import com.example.queuelens.app.data.model.response.NearbyLocationItem
 import com.example.queuelens.app.data.model.request.ConfirmOverrideRequest
 import com.example.queuelens.app.databinding.FragmentScannerBinding
@@ -349,13 +350,9 @@ class ScannerFragment : Fragment() {
 
     private fun showReferenceResult(counter: NearbyLocationItem) {
         val count = viewModel.confirmedCount.value ?: return
-        val seconds = referenceWaitSeconds(count, counter) ?: return
-        val time = when {
-            seconds < 60 -> "$seconds giây"
-            seconds % 60 == 0 -> "${seconds / 60} phút"
-            else -> "${seconds / 60} phút ${seconds % 60} giây"
-        }
+        val time = referenceWaitSeconds(count, counter)?.let(::duration) ?: "Chưa đủ dữ liệu"
         val result = DialogReferenceBinding.inflate(layoutInflater)
+        result.explanation.bindDetails(waitExplanation(counter, viewModel.stabilizedAiCount.value, count))
         result.referenceTime.text = time
         result.referenceLocation.text = counter.name
         result.referenceCount.text = "$count người đã xác nhận · ${counter.activeCounters} quầy hoạt động"
@@ -534,7 +531,8 @@ class ScannerFragment : Fragment() {
             reportId = data.reportId,
             locationName = data.location.name,
             queueCount = data.estimation.confirmedCount,
-            estimatedWaitSec = data.estimation.predictedWaitSec
+            estimatedWaitSec = data.estimation.predictedWaitSec,
+            explanation = data.explanation()
         ).apply {
             onSubmitFeedback = { reportId, actualWaitSec ->
                 viewModel.submitActualWaitFeedback(reportId, actualWaitSec)

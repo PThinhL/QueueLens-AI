@@ -1,6 +1,7 @@
 package com.example.queuelens.app.ui.nearby
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -17,7 +18,9 @@ import androidx.core.view.children
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
+import com.example.queuelens.app.BuildConfig
 import com.example.queuelens.app.R
+import com.example.queuelens.app.ui.insights.InsightsActivity
 
 class NearbyFragment : Fragment() {
 
@@ -65,7 +68,8 @@ class NearbyFragment : Fragment() {
         adapter = NearbyLocationAdapter { selectedItem ->
             val sheet = LocationHistoryBottomSheet.newInstance(
                 locationId = selectedItem.id,
-                locationName = selectedItem.name
+                locationName = selectedItem.name,
+                freshness = selectedItem.latestReport.freshnessLabel()
             )
             sheet.show(childFragmentManager, LocationHistoryBottomSheet.TAG)
         }
@@ -85,6 +89,17 @@ class NearbyFragment : Fragment() {
     }
 
     private fun setupListeners() {
+        // The activity and its scenarios exist only in the debug source set.
+        if (BuildConfig.DEBUG) {
+            binding.btnDemo.isVisible = true
+            binding.btnDemo.setOnClickListener {
+                val demoClass = "${BuildConfig.APPLICATION_ID}.ui.nearby.NearbyDemoActivity"
+                startActivity(Intent().setClassName(requireContext(), demoClass))
+            }
+        }
+        binding.btnInsights.setOnClickListener {
+            startActivity(Intent(requireContext(), InsightsActivity::class.java))
+        }
         binding.btnSearch.setOnClickListener {
             val opening = !binding.searchBox.isVisible
             binding.searchBox.isVisible = opening

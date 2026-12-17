@@ -36,6 +36,12 @@
                 android:layout_marginTop="4dp"
                 android:text="Lịch sử cập nhật hàng chờ gần nhất"
                 style="@style/TypeSupporting" />
+            <TextView
+                android:id="@+id/historyFreshness"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/TypeLink" />
             <ProgressBar
                 android:id="@+id/progressHistory"
                 android:layout_width="28dp"

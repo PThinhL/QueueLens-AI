@@ -1,0 +1,264 @@
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/insightsScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/page"
+        android:paddingBottom="24dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/back"
+                style="@style/Quiet"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Lân cận"
+                app:icon="@drawable/ic_return"
+                android:contentDescription="Quay lại Lân cận" />
+            <TextView
+                style="@style/TypeLink"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Mô phỏng trên thiết bị"
+                android:gravity="end" />
+        </LinearLayout>
+        <TextView
+            style="@style/TypeTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Queue Twin"
+            android:accessibilityHeading="true" />
+        <TextView
+            style="@style/TypeSupporting"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Từ khi các quầy bắt đầu phục vụ đến khi người cuối cùng trong nhóm được phục vụ xong." />
+        <LinearLayout
+            style="@style/InsightCard"
+            android:background="@drawable/insight_hero">
+            <TextView
+                style="@style/TypeLink"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tổng thời gian phục vụ cả nhóm"
+                android:textColor="@color/oat" />
+            <TextView
+                style="@style/TypeMetric"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:id="@+id/result"
+                android:textSize="36sp"
+                android:textColor="@color/white"
+                android:accessibilityLiveRegion="polite" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:layout_marginTop="6dp">
+                <TextView
+                    style="@style/TypeBody"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:id="@+id/difference"
+                    android:textColor="@color/cream"
+                    android:layout_marginEnd="8dp" />
+                <TextView
+                    android:id="@+id/percentage"
+                    style="@style/InsightValue" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            style="@style/InsightCard">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+                <TextView
+                    style="@style/TypeSupporting"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Ban đầu" />
+                <TextView
+                    style="@style/TypeLink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/initialLabel" />
+            </LinearLayout>
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/initialBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:importantForAccessibility="no"
+                app:indicatorColor="@color/caramel"
+                app:trackColor="@color/tonal"
+                app:trackCornerRadius="4dp"
+                app:trackThickness="8dp"
+                app:trackStopIndicatorSize="0dp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:layout_marginTop="12dp">
+                <TextView
+                    style="@style/TypeSupporting"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Mô phỏng" />
+                <TextView
+                    style="@style/TypeLink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/simulatedLabel" />
+            </LinearLayout>
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/simulatedBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:importantForAccessibility="no"
+                app:indicatorColor="@color/primary"
+                app:trackColor="@color/tonal"
+                app:trackCornerRadius="4dp"
+                app:trackThickness="8dp"
+                app:trackStopIndicatorSize="0dp" />
+            <TextView
+                style="@style/TypeSupporting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:id="@+id/baselineInfo" />
+        </LinearLayout>
+        <LinearLayout
+            style="@style/InsightCard">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+                <TextView
+                    style="@style/TypeBody"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Số người trong hàng"
+                    android:layout_marginEnd="8dp" />
+                <TextView
+                    android:id="@+id/peopleLabel"
+                    style="@style/InsightValue" />
+            </LinearLayout>
+            <com.google.android.material.slider.Slider
+                android:id="@+id/people"
+                style="@style/InsightSlider"
+                android:contentDescription="Số người trong hàng"
+                android:valueFrom="0"
+                android:valueTo="30" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:layout_marginTop="6dp">
+                <TextView
+                    style="@style/TypeBody"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Phục vụ mỗi người"
+                    android:layout_marginEnd="8dp" />
+                <TextView
+                    android:id="@+id/serviceLabel"
+                    style="@style/InsightValue" />
+            </LinearLayout>
+            <com.google.android.material.slider.Slider
+                android:id="@+id/service"
+                style="@style/InsightSlider"
+                android:contentDescription="Phục vụ mỗi người"
+                android:valueFrom="15"
+                android:valueTo="180" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:layout_marginTop="6dp">
+                <TextView
+                    style="@style/TypeBody"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Quầy song song"
+                    android:layout_marginEnd="8dp" />
+                <TextView
+                    android:id="@+id/countersLabel"
+                    style="@style/InsightValue" />
+            </LinearLayout>
+            <com.google.android.material.slider.Slider
+                android:id="@+id/counters"
+                style="@style/InsightSlider"
+                android:contentDescription="Quầy song song"
+                android:valueFrom="1"
+                android:valueTo="3" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/reset"
+                style="@style/Outline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Đặt lại kịch bản" />
+        </LinearLayout>
+        <TextView
+            style="@style/TypeHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Cách tính cho cả nhóm" />
+        <TextView
+            style="@style/TypeLink"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:id="@+id/equation" />
+        <TextView
+            style="@style/TypeSupporting"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Mỗi quầy phục vụ một người mỗi lượt. Tất cả quầy đều rảnh lúc bắt đầu và làm việc cùng tốc độ. Chia số người cho số quầy, làm tròn lên vì lượt cuối vẫn mất đủ thời gian." />
+        <TextView
+            style="@style/TypeSupporting"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Máy quét ước tính bạn phải chờ bao lâu trước khi bắt đầu được phục vụ. Queue Twin tính đến khi cả nhóm hoàn tất. Mô phỏng không gửi báo cáo." />
+        <TextView
+            style="@style/TypeHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Định hướng phát triển"
+            android:accessibilityHeading="true" />
+        <TextView
+            style="@style/TypeSupporting"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Các ý tưởng dưới đây chưa được phát hành." />
+        <LinearLayout
+            android:id="@+id/roadmap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>
