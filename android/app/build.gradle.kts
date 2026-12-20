@@ -5,7 +5,8 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
-val queueLensApiUrl = providers.gradleProperty("QUEUELENS_API_BASE_URL")
+val queueLensApiUrlProp = providers.gradleProperty("QUEUELENS_API_BASE_URL")
+val queueLensApiUrl = queueLensApiUrlProp
     .orElse("http://10.0.2.2:3000/api/")
     .get()
 val apiUri = URI(queueLensApiUrl)
@@ -13,12 +14,14 @@ val facebookAppId = providers.gradleProperty("QUEUELENS_FACEBOOK_APP_ID").orElse
 val facebookClientToken = providers.gradleProperty("QUEUELENS_FACEBOOK_CLIENT_TOKEN").orElse("").get().trim()
 val facebookLoginConfigured = facebookAppId.isNotEmpty() && facebookClientToken.isNotEmpty()
 require(
-    (queueLensApiUrl == "http://10.0.2.2:3000/api/" || apiUri.scheme == "https") &&
-        apiUri.host != null && apiUri.userInfo == null && apiUri.rawQuery == null &&
-        apiUri.rawFragment == null && apiUri.rawPath.endsWith("/api/") &&
-        apiUri.toASCIIString() == queueLensApiUrl
+    (queueLensApiUrl == "http://127.0.0.1:3000/api/" ||
+            queueLensApiUrl == "http://10.0.2.2:3000/api/" ||
+            apiUri.scheme == "https") &&
+            apiUri.host != null && apiUri.userInfo == null && apiUri.rawQuery == null &&
+            apiUri.rawFragment == null && apiUri.rawPath.endsWith("/api/") &&
+            apiUri.toASCIIString() == queueLensApiUrl
 ) {
-    "QUEUELENS_API_BASE_URL must be an HTTPS URL ending in /api/."
+    "QUEUELENS_API_BASE_URL must be http://127.0.0.1:3000/api/, http://10.0.2.2:3000/api/, or an HTTPS URL ending in /api/."
 }
 
 android {
@@ -44,8 +47,11 @@ android {
 
     buildTypes {
         getByName("debug") {
-            // The emulator's HTTPS test server runs with DB_NAME=queuelens_scan_test.
-            buildConfigField("String", "QUEUELENS_API_BASE_URL", "\"https://10.0.2.2:3443/api/\"")
+            // Mặc định vẫn giữ server HTTPS máy ảo của partner; cho phép ghi đè qua gradle.properties cá nhân hoặc cờ -P
+            val debugApiUrl = queueLensApiUrlProp
+                .orElse("https://10.0.2.2:3443/api/")
+                .get()
+            buildConfigField("String", "QUEUELENS_API_BASE_URL", "\"$debugApiUrl\"")
         }
     }
 
