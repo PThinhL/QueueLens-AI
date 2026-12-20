@@ -16,11 +16,16 @@ router.post(
   '/social/exchange',
   (req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (!req.socket.encrypted) {
+    const isEncrypted =
+      req.socket.encrypted ||
+      req.get('x-forwarded-proto')?.toLowerCase() === 'https' ||
+      Boolean(req.get('cf-ray'));
+    if (!isEncrypted) {
       return next(new AppError('Đăng nhập bằng tài khoản liên kết cần HTTPS.', 426, 'HTTPS_REQUIRED'));
     }
     return next();
   },
+
   rateLimit({
     windowMs: 15 * 60_000,
     limit: 30,

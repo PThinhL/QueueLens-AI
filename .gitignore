@@ -26,3 +26,12 @@
 **/*.sql.bak
 
 .agents/
+
+# Firebase Android config
+android/app/google-services.json
+
+# Local secrets & build outputs
+Secrets/
+secrets/
+*firebase-adminsdk*.json
+*.apk
