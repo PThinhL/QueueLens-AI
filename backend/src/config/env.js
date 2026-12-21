@@ -19,6 +19,17 @@ DB: {
     NAME: process.env.DB_NAME || 'queuelens',
 },
 
+ADMIN: {
+    ENABLED: process.env.ADMIN_ENABLED === 'true',
+    HOST: process.env.ADMIN_HOST || '127.0.0.1',
+    PORT: Number(process.env.ADMIN_PORT) || 3001,
+    USERNAME: (process.env.ADMIN_USERNAME || '').trim(),
+    PASSWORD_HASH: (process.env.ADMIN_PASSWORD_HASH || '').trim(),
+    JWT_SECRET: (process.env.ADMIN_JWT_SECRET || '').trim(),
+    JWT_EXPIRES_IN: process.env.ADMIN_JWT_EXPIRES_IN || '2h',
+    COOKIE_SECURE: process.env.ADMIN_COOKIE_SECURE === 'true',
+  },
+
   JWT: {
     SECRET: process.env.JWT_SECRET || DEFAULT_JWT_SECRET,
     EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',

@@ -4,6 +4,7 @@ import { createServer as createHttpsServer } from 'node:https';
 import app from './app.js';
 import env from './config/env.js';
 import { pool, testConnection } from './config/db.js';
+import adminApp from './adminApp.js';
 
 let server;
 
@@ -36,11 +37,22 @@ async function startServer() {
   }
 }
 
+let adminServer = null;
+if (env.ADMIN.ENABLED) {
+  adminServer = createHttpServer(adminApp);
+  adminServer.listen(env.ADMIN.PORT, env.ADMIN.HOST, () => {
+    console.log(`[Admin] http://${env.ADMIN.HOST}:${env.ADMIN.PORT}/admin/`);
+  });
+}
+
 async function shutdown(signal) {
   console.log(`\n[Server] Nhận tín hiệu ${signal}, đang đóng kết nối...`);
   try {
     if (server) {
       await new Promise((resolve) => server.close(resolve));
+    }
+    if (adminServer) {
+      adminServer.close();
     }
     await pool.end();
     console.log('[Server] Đã đóng HTTP Server và MariaDB Pool an toàn.');
