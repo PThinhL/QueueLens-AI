@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueueLens AI — Quản trị dữ liệu</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <section id="login-view" class="login-wrap">
+    <form id="login-form" class="card login-card" autocomplete="off">
+      <h1>QueueLens Admin</h1>
+      <p class="muted">Đăng nhập tài khoản quản trị nội bộ</p>
+      <label for="login-username">Tên đăng nhập</label>
+      <input id="login-username" name="username" type="text" required autocomplete="username">
+      <label for="login-password">Mật khẩu</label>
+      <input id="login-password" name="password" type="password" required autocomplete="current-password">
+      <p id="login-error" class="error hidden"></p>
+      <button type="submit" class="btn btn-primary full">Đăng nhập</button>
+    </form>
+  </section>
+
+  <section id="app-view" class="app hidden">
+    <header class="topbar">
+      <div class="brand">QueueLens Admin</div>
+      <div class="topbar-right">
+        <span id="admin-user" class="muted"></span>
+        <button id="logout-btn" type="button" class="btn">Đăng xuất</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-title">Bảng dữ liệu</div>
+        <nav id="table-nav" class="table-nav"></nav>
+      </aside>
+
+      <main class="content">
+        <div class="toolbar">
+          <div>
+            <h2 id="table-title">Chọn một bảng</h2>
+            <span id="table-badge" class="badge hidden"></span>
+          </div>
+          <div class="toolbar-actions">
+            <form id="search-form" class="search-form">
+              <input id="search-input" type="search" placeholder="Tìm nhanh...">
+              <button type="submit" class="btn">Tìm</button>
+            </form>
+            <button id="refresh-btn" type="button" class="btn">Làm mới</button>
+            <button id="create-btn" type="button" class="btn btn-primary hidden">+ Thêm mới</button>
+          </div>
+        </div>
+
+        <p id="status-msg" class="status hidden"></p>
+
+        <div class="table-wrap">
+          <table id="data-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <button id="prev-btn" type="button" class="btn">← Trước</button>
+          <span id="page-info" class="muted"></span>
+          <button id="next-btn" type="button" class="btn">Sau →</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <dialog id="row-dialog" class="dialog">
+    <form id="row-form" method="dialog">
+      <div class="dialog-header">
+        <h3 id="dialog-title">Chỉnh sửa bản ghi</h3>
+        <button id="dialog-close" type="button" class="btn-icon" aria-label="Đóng">×</button>
+      </div>
+      <div id="dialog-fields" class="dialog-fields"></div>
+      <p id="dialog-error" class="error hidden"></p>
+      <div class="dialog-footer">
+        <button id="dialog-cancel" type="button" class="btn">Hủy</button>
+        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
